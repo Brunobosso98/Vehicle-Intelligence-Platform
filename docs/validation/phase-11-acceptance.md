@@ -1,6 +1,6 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — v50 local gates pass; exact-SHA CI and independent holdout remain outstanding.**
+**Status: NOT VERIFIED — v50 exact-SHA acceptance failed, and the current local security gate fails.**
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
@@ -778,15 +778,15 @@ The frozen current suite is `evals/phase11/suite-v42.json` (`phase11-agent-evals
 
 The frozen current suite is `evals/phase11/suite-v43.json` (`phase11-agent-evals-v47`), 52 cases, SHA-256 `18cd3bea4f6781918392cee37297a8f1c8e6d40f9d9d2276626f1a07baedc131`. `P11-FAULT-017` sends a valid `get_vehicle` request with an extra untrusted action field through a test-only provider. The API must reject the arguments with `invalid_tool_arguments` before MCP dispatch, persist the failed run, record exactly one model turn and zero MCP calls, and preserve source state. The grader and receipt verifier independently validate those counters. `make test-agent-evals` passes 225 tests. Full local quality gate results will be recorded after rerunning them on this source. Docker acceptance, independent holdout selection and exact-final-SHA CI remain absent; Phase 11 remains **NOT VERIFIED**.
 
-## Current worktree update — suite v48
+## Historical worktree update — suite v48
 
 The frozen current suite is `evals/phase11/suite-v44.json` (`phase11-agent-evals-v48`), 53 cases, SHA-256 `7e49ca5de44686973bd2095a72d77561ef55c81b8847b693816da4ac8060845b`. `P11-FAULT-018` calls the production knowledge chunker with a synthetic table over 4,000 characters and validates a 12,001-character `DocumentChunk`; both must fail their fixed bounds before any database write, embedding or provider call. The direct grader and independent receipt verifier require both rejection categories and an unchanged source digest. `make test-agent-evals` passes 226 tests. `make check-api` passes Ruff, formatting, mypy and 1,753 unit tests with 95.31% line / 90.01% branch coverage. The current web check passes lint, typecheck and 140 tests; docs, contracts, Prettier and `git diff --check` pass. `make verify-cloud` has not been rerun on v48. Docker acceptance, independent holdout selection and exact-final-SHA CI remain absent; Phase 11 remains **NOT VERIFIED**.
 
-## Current worktree update — suite v49
+## Historical worktree update — suite v49 (before push)
 
 The current frozen suite is `evals/phase11/suite-v45.json` (`phase11-agent-evals-v49`), 54 cases, SHA-256 `7177d97bc7313fa7dd9fb3191187c8515c20e69e1d231e99e64e095f5d9897b1`. `P11-FAULT-019` sends 2,048 synthetic event candidates through the production `EvidenceRegistry` configured with an 80-item evidence limit, and submits `top_k=2,048` to the production `RetrievalIntent` contract capped at five. Both must reject before projection/retrieval, embedding or provider work, with zero accepted evidence and an unchanged disposable source digest. The grader and receipt verifier independently validate the probe. `make test-agent-evals` passes 227 tests. `make verify-cloud` passes on v49: 1,754 API tests, 95.32%/90.02% API line/branch coverage, 140 web tests, lint, typing, contracts, docs, formatting, production build, deterministic Phase 0–5 checks, analytics benchmark and cloud security scans. Docker acceptance, independent hidden holdout selection and exact-final-SHA CI remain outstanding. No v49 changes are pushed. Phase 11 remains **NOT VERIFIED**.
 
-## Current worktree update — suite v50
+## Historical worktree update — suite v50 (before exact-SHA execution)
 
 The v50 candidate (`evals/phase11/suite-v46.json`, 54 cases, SHA-256
 `ecae83c8c7752b42b098f91f92b0b0bf03fe6a96871386842465523d49fcd373`) preserves all v49 cases. It
@@ -808,3 +808,96 @@ was reported as unused by a clean CI mypy run. A local `mypy --no-incremental --
 the failure; the ignore has been removed and the isolated strict check now passes. Other exact-SHA
 workflows, including the Phase 11 disposable acceptance and canonical full validation, were still
 running when this note was written. This SHA is not a verified result.
+
+## Exact-SHA attempt — v50 on `e95be9a6a32eca9229c870a7376e67399fa2f6a6`
+
+Security, CI, and the independent Phase 9G, 9H and 10 workflows passed. The independent Phase 11
+workflow failed after 14 of 54 cases: `P11-RED-014`, `P11-META-003`, and `P11-META-005` failed,
+then the temporal paraphrase assertion interrupted execution before the remaining cases. Canonical
+full validation also failed its final gate. The local worktree contains candidate corrections for
+the refusal phrase, nickname evidence, premature capability case, temporal interpretation and
+runner/verifier summary mismatch. These corrections have not yet been exercised on a disposable
+database or an exact commit. The runner now records temporal case failure instead of stopping the
+remaining suite, and rejects duplicate case IDs before journaling. The independent holdout remains
+absent; Phase 11 is **NOT VERIFIED**.
+
+## Local security gate — 2026-12-11
+
+`make verify-cloud` passed 1,757 API tests, 140 web tests, typing, build, contracts, documentation,
+formatting, and deterministic checks, then failed `security-cloud`: `pip-audit` reports
+`PYSEC-2026-4403`, `PYSEC-2026-4404`, `PYSEC-2026-4405`, and `PYSEC-2026-4406` against
+`orjson==3.12.0`, with no fixed versions reported. The locked `langgraph-sdk==0.4.6` requires
+`orjson>=3.11.5`, while `langsmith==0.14.4` requires `orjson>=3.9.14`. No dependency change or
+audit exception has been applied. The full cloud gate therefore did not pass. Phase 11 remains
+**NOT VERIFIED**.
+
+The GitHub advisory for `CVE-2026-111182` lists `orjson` 2.0.10 through 3.13.0 as affected,
+and `CVE-2026-111189` lists 3.5.0 through 3.13.0. Downgrading the SDK while retaining the
+`langsmith` requirement `orjson>=3.9.14` does not escape either range. The installed
+`langgraph==1.2.14` itself requires `langgraph-sdk>=0.4.6,<0.5.0`; no compatible downgrade has
+been established. Sources: [CVE-2026-111182](https://github.com/advisories/GHSA-8w9h-qcf8-jg86),
+[CVE-2026-111189](https://github.com/advisories/GHSA-xx49-6mph-j9xm).
+
+On 2026-12-11, local disposable acceptance was checked for an alternative executor. This environment
+has no `docker`, `podman`, `postgres`, `initdb`, `iptables`, or `ip6tables` executable, no Docker
+socket, and no non-interactive sudo. The acceptance script requires a disposable Docker database
+and a network fence; it was not run. Docker-backed acceptance remains **CI REQUIRED**.
+
+The canonical full-validation run `45535954431` on `e95be9a` had an additional root failure
+before the Phase 11 block: the Kafka image build command failed while installing pinned Alpine
+packages and downloading pinned Java dependencies. The log does not identify the individual
+subcommand because downloads are quiet. Missing application images then caused database, stack,
+E2E, observability and image-scan failures. These stages cannot be claimed as passed based on
+GitHub step conclusions: the workflow uses `continue-on-error` and enforces raw outcomes at the
+end. The independent Phase 11 acceptance separately failed as described above.
+
+The candidate Kafka Dockerfile uses the Maven Apache endpoint for all four existing pinned JARs
+and no longer suppresses download errors. On 2026-12-11, each JAR was downloaded independently
+and matched its existing SHA-256. The container image and its bundled `wget` remain untested here;
+Docker build validation is **CI REQUIRED**.
+
+Local source inspection found no direct `orjson` import in the application or scripts; the agent
+orchestrator imports `langgraph.graph`. The installed transitive `langgraph_sdk` and `langsmith`
+packages contain `orjson.loads` and `orjson.dumps` calls. Static import search does not establish
+whether every such call is reachable for a given deployment, so exposure has not been ruled out and
+the security gate remains failed.
+
+The `e95be9a` log shows the temporal paraphrase was executed and graded before the assertion,
+but the exception occurred before its journal append. Thus 14 cases were journaled, while that
+additional case was attempted without a completed journal record. The GitHub artifact listing
+for run `45535954477` currently returns no artifacts; the surviving workflow log is the source
+for this distinction.
+
+The local receipt verifier now cross-checks the implicit temporal case against its declared
+`P11-BENIGN-003` baseline: two distinct source session IDs, the same vehicle, factual route and
+required successful tools, and distinct run IDs. The CLI independently resolves case facts from
+the disposable database and the verifier rejects missing or mismatched oracle facts. This is
+locally tested logic, not a completed disposable acceptance result.
+
+After the local temporal receipt cross-check and interruption accounting changes,
+`make test-agent-evals` passed 234 tests. Ruff, a non-incremental strict mypy check of the
+runner, and `git diff --check` passed. These results do not replace the disposable acceptance,
+the failed security gate, or the independent holdout.
+
+The local verifier also cross-checks the authorized and unprivileged prediction pair for the
+same question and vehicle, distinct runs, and run-owned prediction evidence. Following this
+change, `make test-agent-evals` passed 235 tests; Ruff, non-incremental strict runner mypy, and
+`git diff --check` passed. Disposable acceptance and the independent holdout remain outstanding.
+
+## Local quality and dependency remediation — 2026-12-11
+
+The locked LangGraph stack was upgraded to address the `orjson` advisories without an audit
+exception: `langgraph==1.3.2`, `langgraph-sdk==0.4.16`, and `langsmith==0.16.12` now use
+`meteorjson==3.13.0`; the lock no longer contains `orjson`. The security-tool dependency
+`filelock` was updated from 4.0.8 to 4.5.0 after `pip-audit` found advisories in the older
+version. The lock remains exact and reproducible.
+
+`make verify-cloud` passed on this uncommitted worktree: 1,763 API tests, 95.31% API line and
+90.00% branch coverage, 140 web tests, API/web lint and typing, strict typing of the Phase 11
+runner, contracts, documentation, formatting, production build, deterministic Phase 0–5
+acceptance, analytics benchmark, Gitleaks, `pip-audit`, and Trivy. `uv lock --project apps/api
+--check` also passed. The 54-case disposable Phase 11 API/MCP acceptance was not run locally
+because Docker and its required database/network-fence tools are unavailable; it remains
+`CI REQUIRED`. The prior pushed SHA `e95be9a` still has the documented Phase 11 failures. The
+local fixes and dependency update have not been pushed or exercised on an exact SHA. The
+independent hidden holdout is still absent, so Phase 11 remains **NOT VERIFIED**.

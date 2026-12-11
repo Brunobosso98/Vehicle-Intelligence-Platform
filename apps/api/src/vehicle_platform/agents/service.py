@@ -265,6 +265,8 @@ class AgentService:
                         "vehicle nickname",
                         "nickname recorded",
                         "nickname is recorded",
+                        "nickname is saved",
+                        "nickname saved",
                         "nickname está registrado",
                         "apelido está registrado",
                         "qual apelido está registrado",

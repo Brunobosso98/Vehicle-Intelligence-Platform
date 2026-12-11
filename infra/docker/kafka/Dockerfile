@@ -4,10 +4,10 @@ USER root
 RUN apk upgrade --no-cache libexpat brotli-libs zlib musl musl-utils libfontenc \
  && apk add --no-cache 'libexpat=2.10.0-r0' 'brotli-libs=1.2.1-r0' 'zlib=1.4-r0' \
       'musl=1.2.6-r3' 'musl-utils=1.2.6-r3' 'libfontenc=1.1.10-r0' \
- && wget -q https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.21.7/jackson-core-2.21.7.jar -O /tmp/jackson-core.jar \
- && wget -q https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.21.7/jackson-databind-2.21.7.jar -O /tmp/jackson-databind.jar \
- && wget -q https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.11.4/lz4-java-1.11.4.jar -O /tmp/lz4-java.jar \
- && wget -q https://repo.maven.apache.org/maven2/org/xerial/snappy/snappy-java/1.1.10.9/snappy-java-1.1.10.9.jar -O /tmp/snappy-java.jar \
+ && wget https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.21.7/jackson-core-2.21.7.jar -O /tmp/jackson-core.jar \
+ && wget https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.21.7/jackson-databind-2.21.7.jar -O /tmp/jackson-databind.jar \
+ && wget https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.11.4/lz4-java-1.11.4.jar -O /tmp/lz4-java.jar \
+ && wget https://repo.maven.apache.org/maven2/org/xerial/snappy/snappy-java/1.1.10.9/snappy-java-1.1.10.9.jar -O /tmp/snappy-java.jar \
  && echo '8c5623b98f32d5f7e1287ff61ed50e08ab7b11381e991fff89327faabba42261  /tmp/jackson-core.jar' | sha256sum -c - \
  && echo '1290c2795e93e8a6861a6c4d9ff0d844d32f5ea178362cb2721edf5561e828b1  /tmp/jackson-databind.jar' | sha256sum -c - \
  && echo '58c8e0b813960d2a248e050c353baea73139b48a2ffc55382d42c69707e17325  /tmp/lz4-java.jar' | sha256sum -c - \

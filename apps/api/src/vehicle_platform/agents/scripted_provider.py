@@ -338,6 +338,12 @@ class DeterministicProvider:
         ):
             # A calibration's configuration is not itself a before/after hardware comparison.
             comparison = False
+        if (
+            "sess" in question
+            and any(word in question for word in ("últimas", "ultimas", "recentes", "latest"))
+            and not any(word in question for word in ("configura", "intercooler", "peça", "before"))
+        ):
+            comparison = False
         events = any(word in question for word in ("boost drop", "estranho", "evento"))
         repeated = any(word in question for word in ("puxada", "pull", "consecut", "iat"))
         if (

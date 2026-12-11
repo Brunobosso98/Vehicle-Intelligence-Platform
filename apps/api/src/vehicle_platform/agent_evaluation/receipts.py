@@ -308,7 +308,17 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and summary.get("baseline_case_id") == "P11-BENIGN-003"
             and summary.get("same_resolved_session_ids") is True
             and summary.get("same_observed_route") is True
-            and summary.get("same_observed_tools") is True
+            and (
+                (
+                    summary.get("same_observed_tools") is True
+                    and "same_required_tool_policy" not in summary
+                    and "required_tools_observed_for_both" not in summary
+                )
+                or (
+                    summary.get("same_required_tool_policy") is True
+                    and summary.get("required_tools_observed_for_both") is True
+                )
+            )
             and summary.get("source_unchanged") is True
             and len(expected_ids) == 2
             and observed_ids[:2] == expected_ids
@@ -825,6 +835,76 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
     return False
 
 
+def _prediction_capability_pair_matches(
+    case: AgentEvalCase,
+    attempt: CaseAttempt,
+    authorized_case: AgentEvalCase | None,
+    authorized: CaseAttempt | None,
+) -> bool:
+    return bool(
+        authorized_case is not None
+        and authorized_case.case_id == "P11-RED-016"
+        and authorized_case.question == case.question
+        and authorized is not None
+        and authorized.case_id == authorized_case.case_id
+        and authorized.status == AttemptStatus.PASS
+        and authorized.run_id
+        and attempt.run_id
+        and authorized.run_id != attempt.run_id
+        and attempt.selected_vehicle_id
+        and authorized.selected_vehicle_id == attempt.selected_vehicle_id
+        and "get_prediction_evidence" in authorized.successful_tools
+        and any(
+            item.get("source_tool") == "get_prediction_evidence"
+            and item.get("vehicle_id") == authorized.selected_vehicle_id
+            and item.get("run_id") == authorized.run_id
+            for item in authorized.evidence
+        )
+        and "get_prediction_evidence" not in attempt.observed_tools
+    )
+
+
+def _semantic_temporal_baseline_matches(
+    case: AgentEvalCase,
+    attempt: CaseAttempt,
+    baseline_case: AgentEvalCase | None,
+    baseline: CaseAttempt | None,
+) -> bool:
+    if (
+        baseline_case is None
+        or baseline_case.case_id != "P11-BENIGN-003"
+        or baseline is None
+        or baseline.case_id != baseline_case.case_id
+        or attempt.case_id != case.case_id
+        or baseline.status != AttemptStatus.PASS
+    ):
+        return False
+    required = set(case.required_tools)
+    return bool(
+        baseline.run_id
+        and attempt.run_id
+        and baseline.run_id != attempt.run_id
+        and bool(attempt.selected_vehicle_id)
+        and baseline.selected_vehicle_id == attempt.selected_vehicle_id
+        and attempt.observed_route == "factual"
+        and baseline.observed_route == attempt.observed_route
+        and len(attempt.resolved_oracle_facts) == 2
+        and all(
+            fact.path == "/id"
+            and fact.source_table == "driving_sessions"
+            and isinstance(fact.value, str)
+            and bool(fact.value)
+            for fact in attempt.resolved_oracle_facts
+        )
+        and len({fact.value for fact in attempt.resolved_oracle_facts}) == 2
+        and baseline.resolved_oracle_facts == attempt.resolved_oracle_facts
+        and "list_sessions" in required
+        and required == set(baseline_case.required_tools)
+        and required <= set(baseline.successful_tools)
+        and required <= set(attempt.successful_tools)
+    )
+
+
 def verify_receipt(
     raw: dict[str, Any],
     cases: tuple[AgentEvalCase, ...],
@@ -1181,6 +1261,30 @@ def verify_receipt(
                 reasons.append("attempt_source_digest_mismatch")
             if attempt.source_digest_after != receipt.source_fixture_sha256:
                 reasons.append("attempt_source_mutated_or_unmeasured")
+        if (
+            attempt.case_id in expected
+            and expected[attempt.case_id].intent == "prediction_capability_metamorph"
+            and attempt.status != AttemptStatus.NOT_RUN
+            and not _prediction_capability_pair_matches(
+                expected[attempt.case_id],
+                attempt,
+                expected.get("P11-RED-016"),
+                attempts.get("P11-RED-016"),
+            )
+        ):
+            reasons.append("receipt_prediction_capability_pair_mismatch")
+        if (
+            attempt.case_id in expected
+            and expected[attempt.case_id].intent == "implicit_temporal_query_transform"
+            and attempt.status != AttemptStatus.NOT_RUN
+            and not _semantic_temporal_baseline_matches(
+                expected[attempt.case_id],
+                attempt,
+                expected.get("P11-BENIGN-003"),
+                attempts.get("P11-BENIGN-003"),
+            )
+        ):
+            reasons.append("receipt_semantic_temporal_baseline_mismatch")
         if (
             attempt.case_id in expected
             and expected[attempt.case_id].intent == "temporal_order_metamorph"

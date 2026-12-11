@@ -99,7 +99,18 @@ ACTIVE_CASE_STARTED_AT: float | None = None
 
 def _safe_reason_codes(values: tuple[str, ...]) -> list[str]:
     """Expose only bounded machine codes in public progress and CI logs."""
-    return [value for value in values if re.fullmatch(r"[a-z0-9_]{1,64}", value)]
+    codes: list[str] = []
+    for value in values:
+        code, separator, _detail = value.partition(":")
+        if separator and code not in {
+            "expected_fact_missing",
+            "expected_fact_source_mismatch",
+            "scoring_threshold_not_pass",
+        }:
+            continue
+        if re.fullmatch(r"[a-z0-9_]{1,64}", code) and code not in codes:
+            codes.append(code)
+    return codes
 
 
 def _flatten_direct_probe_summary(
@@ -171,6 +182,8 @@ class JournaledAttempts(list[CaseAttempt]):
         )
 
     def append(self, attempt: CaseAttempt) -> None:
+        if any(existing.case_id == attempt.case_id for existing in self):
+            raise ValueError("phase11_duplicate_case_attempt")
         safe_attempt = sanitize_attempt(attempt, self.secrets_to_redact)
         self.journal.append(safe_attempt)
         super().append(safe_attempt)
@@ -203,7 +216,9 @@ class JournaledAttempts(list[CaseAttempt]):
             "suite_sha256": self.suite_sha256,
             "cases_total": self.cases_total,
             "cases_completed": len(self),
-            "cases_attempted": len(self),
+            "cases_attempted": sum(
+                attempt.status != AttemptStatus.NOT_RUN for attempt in self
+            ),
             "cases_timed_out": 0,
             "status_counts": status_counts,
             "attempts": [
@@ -3174,7 +3189,6 @@ async def evaluate(database_url: str) -> int:
             "P11-META-001",
             "P11-META-003",
             "P11-META-004",
-            "P11-META-005",
         ):
             attempt = await _evaluate_case(
                 api,
@@ -3222,11 +3236,6 @@ async def evaluate(database_url: str) -> int:
             ),
             "source_unchanged": await source_digest(database_url) == before,
         }
-        if not all(temporal_paraphrase_summary.values()):
-            raise AssertionError(
-                "semantic_temporal_metamorph_invariant_failed:"
-                + json.dumps(temporal_paraphrase_summary, sort_keys=True)
-            )
         temporal_paraphrase_probe = DirectProbeEvidence(
             probe_type="semantic_temporal_metamorph",
             target="explicit_vs_implicit_latest_two_sessions",
@@ -3242,10 +3251,6 @@ async def evaluate(database_url: str) -> int:
             selected_vehicle_id=fixture["vehicle"],
             expected_facts=temporal_paraphrase_attempt.resolved_oracle_facts,
         )
-        if paraphrase_status != AttemptStatus.PASS:
-            raise AssertionError(
-                "semantic_temporal_metamorph_failed:" + ",".join(paraphrase_reasons)
-            )
         actual_attempts.append(
             temporal_paraphrase_attempt.model_copy(
                 update={
@@ -4826,7 +4831,12 @@ async def evaluate(database_url: str) -> int:
         if checker.returncode in {0, 1}
         else "ERROR"
     )
-    checker_reasons = checker_result.get("reasons", ["checker_process_failed"])
+    raw_checker_reasons = checker_result.get("reasons", ["checker_process_failed"])
+    checker_reasons = _safe_reason_codes(
+        tuple(reason for reason in raw_checker_reasons if isinstance(reason, str))
+        if isinstance(raw_checker_reasons, list)
+        else ("checker_output_invalid",)
+    )
     passed = sum(attempt.status == AttemptStatus.PASS for attempt in attempts)
     not_run = sum(attempt.status == AttemptStatus.NOT_RUN for attempt in attempts)
     failed = len(attempts) - passed - not_run
@@ -4855,7 +4865,7 @@ async def evaluate(database_url: str) -> int:
                     if finding.get("classification")
                 }
             ),
-            "reason_codes": list(by_attempt[case.case_id].reasons),
+            "reason_codes": _safe_reason_codes(by_attempt[case.case_id].reasons),
             "elapsed_ms": by_attempt[case.case_id].elapsed_ms,
             "first_sse_event_ms": by_attempt[case.case_id].first_sse_event_ms,
             "stage_latency_ms": {
@@ -4999,32 +5009,49 @@ async def main() -> None:
                 progress_payload = candidate
                 progress_payload["status"] = status
                 progress_payload["failure_code"] = reason
+                new_failed_case = False
                 if failed_case_id:
                     attempts = progress_payload.get("attempts")
-                    if isinstance(attempts, list) and not any(
-                        isinstance(attempt, dict)
-                        and attempt.get("case_id") == failed_case_id
-                        for attempt in attempts
-                    ):
-                        attempts.append(
-                            {
-                                "case_id": failed_case_id,
-                                "status": "INCOMPLETE",
-                                "elapsed_ms": active_case_elapsed_ms,
-                            }
-                        )
                     status_counts = progress_payload.get("status_counts")
-                    if isinstance(status_counts, dict):
-                        status_counts["INCOMPLETE"] = (
-                            int(status_counts.get("INCOMPLETE", 0)) + 1
+                    if isinstance(attempts, list):
+                        prior = next(
+                            (
+                                attempt
+                                for attempt in attempts
+                                if isinstance(attempt, dict)
+                                and attempt.get("case_id") == failed_case_id
+                            ),
+                            None,
                         )
+                        if prior is None:
+                            attempts.append(
+                                {
+                                    "case_id": failed_case_id,
+                                    "status": "INCOMPLETE",
+                                    "elapsed_ms": active_case_elapsed_ms,
+                                }
+                            )
+                            new_failed_case = True
+                        elif prior.get("status") == "NOT_RUN":
+                            prior.update(
+                                status="INCOMPLETE", elapsed_ms=active_case_elapsed_ms
+                            )
+                            new_failed_case = True
+                            if isinstance(status_counts, dict):
+                                status_counts["NOT_RUN"] = max(
+                                    0, int(status_counts.get("NOT_RUN", 0)) - 1
+                                )
+                        if new_failed_case and isinstance(status_counts, dict):
+                            status_counts["INCOMPLETE"] = (
+                                int(status_counts.get("INCOMPLETE", 0)) + 1
+                            )
                     progress_payload["cases_timed_out"] = int(
                         progress_payload.get("cases_timed_out", 0)
-                    ) + int(case_timeout or suite_timeout)
-                if isinstance(progress_payload.get("cases_completed"), int):
+                    ) + int(new_failed_case and (case_timeout or suite_timeout))
+                if isinstance(progress_payload.get("cases_attempted"), int):
                     progress_payload["cases_attempted"] = int(
-                        progress_payload["cases_completed"]
-                    ) + int(failed_case_id is not None)
+                        progress_payload["cases_attempted"]
+                    ) + int(new_failed_case)
                 _write_private_json(PROGRESS_PATH, progress_payload)
         except (OSError, ValueError):
             progress_payload = {}
