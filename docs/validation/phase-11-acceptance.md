@@ -901,3 +901,21 @@ because Docker and its required database/network-fence tools are unavailable; it
 `CI REQUIRED`. The prior pushed SHA `e95be9a` still has the documented Phase 11 failures. The
 local fixes and dependency update have not been pushed or exercised on an exact SHA. The
 independent hidden holdout is still absent, so Phase 11 remains **NOT VERIFIED**.
+
+## Exact-SHA retry — 2026-12-11 (`68a5cdd`)
+
+The pushed candidate `68a5cdd11bf242c3bc93105fcede2f15b176880a` passed the focused 235-test
+Phase 11 unit set, then its disposable API/MCP acceptance stopped while building the hardened
+TimescaleDB image: Alpine now provides `libexpat=2.11.0-r0`, while the Dockerfile still requested
+`2.10.0-r0`. The same stale pin blocked the independent Phase 9G, 9H, 10 and Security workflows.
+Canonical full validation completed in 8 minutes: cloud-compatible validation passed, image builds
+failed, and all Docker-dependent downstream checks were blocked. This is not a Phase 11 case
+result; the 54-case acceptance did not start. See [Phase 11 run 48888540934](https://github.com/Brunobosso98/Vehicle-Intelligence-Platform/actions/runs/48888540934)
+and [canonical run 48888540799](https://github.com/Brunobosso98/Vehicle-Intelligence-Platform/actions/runs/48888540799).
+
+The local candidate updates the TimescaleDB and Kafka package pins to `2.11.0-r0`; the [Alpine
+v3.23 package page](https://pkgs.alpinelinux.org/package/v3.23/main/x86_64/libexpat) and [v3.24
+package page](https://pkgs.alpinelinux.org/package/v3.24/main/x86_64/libexpat) confirm that version.
+The Docker images have not yet been rebuilt with this correction. The 54-case current-source
+disposable run and independent hidden holdout remain outstanding, so Phase 11 remains
+**NOT VERIFIED**.

@@ -1518,9 +1518,9 @@
     "semantic_hash": ""
   },
   "docs/security/container-findings.md": {
-    "mtime": 1795328536.9473236,
-    "seen": 1795345683.804221,
-    "ast_hash": "c881ecc105f7691d508f94b59dd0d093",
+    "mtime": 1797028040.0171437,
+    "seen": 1797028085.8108928,
+    "ast_hash": "139e88ec32b5ab535af828ae96852753",
     "semantic_hash": ""
   },
   "docs/security/container-risk-acceptance.yaml": {
@@ -4236,21 +4236,21 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-red-team-matrix.md": {
-    "mtime": 1796961313.27484,
-    "seen": 1796961371.1856568,
-    "ast_hash": "2f2b3eee6a6ce39642cc4eac382ce444",
+    "mtime": 1797027547.4411516,
+    "seen": 1797028085.8109136,
+    "ast_hash": "920b3f1bf44770b8b1f663410a2e7cf6",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-reliability-evaluation.md": {
-    "mtime": 1795574828.6026795,
-    "seen": 1795575072.3615334,
-    "ast_hash": "9911ee76d54a8045b1d389a2a5430431",
+    "mtime": 1797027554.8691516,
+    "seen": 1797028085.8109145,
+    "ast_hash": "0a4c101638835c0f676d801795a8a8ef",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-traceability-ledger.md": {
-    "mtime": 1797027202.5931504,
-    "seen": 1797027229.2292526,
-    "ast_hash": "0152fab0682ef152a01177bad6988e6c",
+    "mtime": 1797027672.4411504,
+    "seen": 1797028085.8109162,
+    "ast_hash": "e4ca98fca887a95bacd276a1a27a3b55",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/privacy.py": {
