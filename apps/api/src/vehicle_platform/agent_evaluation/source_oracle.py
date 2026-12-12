@@ -602,6 +602,11 @@ async def resolve_prediction_evidence_facts(
             OracleFact(
                 path=path,
                 value=value,
+                unit=(
+                    "engineering_validation_score"
+                    if path in {"/prediction/score", "/prediction/threshold"}
+                    else None
+                ),
                 source_table="prediction_evidence_bundles",
             )
             for path, value in values.items()

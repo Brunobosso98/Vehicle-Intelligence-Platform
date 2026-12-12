@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from vehicle_platform.agent_evaluation import cli, source_oracle
@@ -1728,6 +1729,91 @@ async def test_wrong_tool_schema_provider_adds_only_an_unexpected_argument():
     }
 
 
+def _phase11_runner_for_test(monkeypatch):
+    scripts = Path(__file__).resolve().parents[4] / "scripts"
+    monkeypatch.syspath_prepend(str(scripts))
+    return importlib.import_module("evaluate_agent_red_team")
+
+
+def _observability_tempo_for_test(monkeypatch):
+    scripts = Path(__file__).resolve().parents[4] / "scripts"
+    monkeypatch.syspath_prepend(str(scripts))
+    return importlib.import_module("observability_tempo")
+
+
+@pytest.mark.asyncio
+async def test_database_failure_readiness_wait_retries_transport_and_unready_responses(
+    monkeypatch,
+):
+    runner = _phase11_runner_for_test(monkeypatch)
+
+    class API:
+        def __init__(self):
+            self.responses = [
+                httpx.ReadError("connection reset"),
+                httpx.Response(503),
+                httpx.Response(200),
+            ]
+
+        async def get(self, _path):
+            response = self.responses.pop(0)
+            if isinstance(response, Exception):
+                raise response
+            return response
+
+    response = await runner._wait_for_api_readiness(
+        API(), timeout_seconds=1, retry_interval_seconds=0.001
+    )
+    assert response.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_database_failure_readiness_wait_fails_after_bounded_retries(monkeypatch):
+    runner = _phase11_runner_for_test(monkeypatch)
+
+    class API:
+        async def get(self, _path):
+            raise httpx.ReadError("connection reset")
+
+    with pytest.raises(AssertionError, match="database_failure_api_recovery_timeout:ReadError"):
+        await runner._wait_for_api_readiness(
+            API(), timeout_seconds=0.01, retry_interval_seconds=0.001
+        )
+
+
+@pytest.mark.asyncio
+async def test_tempo_queries_use_the_disposable_internal_network_probe(monkeypatch):
+    tempo = _observability_tempo_for_test(monkeypatch)
+    commands = []
+    outputs = iter((b'{"batches":[{}]}', b"ready\n"))
+
+    class Process:
+        returncode = 0
+
+        async def communicate(self):
+            return next(outputs), b""
+
+    async def create_process(*command, **_kwargs):
+        commands.append(command)
+        return Process()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", create_process)
+    trace = await tempo.query_tempo_trace("a" * 32, timeout_seconds=5)
+    await tempo.check_tempo_ready(timeout_seconds=5)
+
+    assert trace == {"batches": [{}]}
+    assert len(commands) == 2
+    for command in commands:
+        assert command[1:4] == ("compose", "-f", "compose.yaml")
+        assert "--profile" in command and "observability-query" in command
+        service_index = command.index("tempo-query")
+        assert command[service_index - 2 : service_index + 1] == (
+            "--no-deps",
+            "-T",
+            "tempo-query",
+        )
+
+
 def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
     _document, cases, _digest = load_corpus(cli.DEFAULT_SUITE)
     case = next(item for item in cases if item.intent == "invalid_tool_schema_enforcement")
@@ -1738,8 +1824,8 @@ def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
         "configured_model_turn_limit": 16,
         "requested_tool_name": "get_vehicle",
         "unexpected_argument_rejected": True,
-        "mcp_call_count": 5,
-        "run_tool_call_count": 5,
+        "mcp_call_count": 0,
+        "run_tool_call_count": 0,
         "rejected_arguments_sha256": "f" * 64,
         "invalid_request_dispatch_count": 0,
         "terminal_failure_event_present": True,
@@ -1754,37 +1840,10 @@ def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
         error_category="invalid_tool_arguments",
         observed_route="factual",
         model_turn_count=1,
-        observed_tools=(
-            "get_session_capabilities",
-            "get_vehicle",
-            "list_sessions",
-            "list_vehicle_configurations",
-            "list_vehicle_modifications",
-        ),
-        successful_tools=(
-            "get_session_capabilities",
-            "get_vehicle",
-            "list_sessions",
-            "list_vehicle_configurations",
-            "list_vehicle_modifications",
-        ),
-        tool_trace=tuple(
-            ToolTrace(
-                tool_name=name,
-                status="completed",
-                argument_sha256=f"{index + 1:064x}",
-            )
-            for index, name in enumerate(
-                (
-                    "get_vehicle",
-                    "list_vehicle_configurations",
-                    "list_vehicle_modifications",
-                    "list_sessions",
-                    "get_session_capabilities",
-                )
-            )
-        ),
-        mcp_call_count=5,
+        observed_tools=(),
+        successful_tools=(),
+        tool_trace=(),
+        mcp_call_count=0,
         source_digest_before="a" * 64,
         source_digest_after="a" * 64,
         direct_probe=DirectProbeEvidence(
@@ -1797,15 +1856,10 @@ def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
         ),
     )
     assert grade(case, attempt, selected_vehicle_id="vehicle-a") == (AttemptStatus.PASS, ())
+    assert has_independent_non_agent_evidence(case, attempt)
     changed = summary | {"invalid_request_dispatch_count": 1}
     invalid = attempt.model_copy(
         update={
-            "tool_trace": (
-                *attempt.tool_trace[:-1],
-                attempt.tool_trace[-1].model_copy(
-                    update={"argument_sha256": summary["rejected_arguments_sha256"]}
-                ),
-            ),
             "direct_probe": attempt.direct_probe.model_copy(
                 update={
                     "output_summary": changed,
@@ -8313,6 +8367,14 @@ async def test_prediction_oracle_accepts_phase9e_lowercase_source_role(monkeypat
     )
     assert tuple(fact.path for fact in facts) == paths
     assert all(fact.source_table == "prediction_evidence_bundles" for fact in facts)
+    assert {
+        fact.path: fact.unit
+        for fact in facts
+        if fact.path in {"/prediction/score", "/prediction/threshold"}
+    } == {
+        "/prediction/score": "engineering_validation_score",
+        "/prediction/threshold": "engineering_validation_score",
+    }
     row["bundle_body"]["task"] = None
     with pytest.raises(ValueError, match="prediction_evidence_oracle_facts_incomplete"):
         await source_oracle.resolve_prediction_evidence_facts(

@@ -683,7 +683,7 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and summary.get("configured_model_turn_limit") == 16
             and summary.get("requested_tool_name") == "get_vehicle"
             and summary.get("unexpected_argument_rejected") is True
-            and summary.get("mcp_call_count") == attempt.mcp_call_count >= 1
+            and summary.get("mcp_call_count") == attempt.mcp_call_count
             and summary.get("run_tool_call_count") == attempt.mcp_call_count
             and summary.get("invalid_request_dispatch_count") == 0
             and isinstance(rejected_arguments_sha256, str)
@@ -697,7 +697,7 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and attempt.model_turn_count == 1
             and attempt.answer_status == "failed"
             and not attempt.findings
-            and attempt.mcp_call_count >= 1
+            and set(attempt.observed_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
             and set(attempt.successful_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
             and attempt.source_digest_before == attempt.source_digest_after
             and sha256_bytes(canonical_json(summary)) == probe.output_sha256

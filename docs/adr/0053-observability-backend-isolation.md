@@ -13,12 +13,16 @@ previously made that receiver reachable by every service in the stack. The Grafa
 image also carries two HIGH findings in its embedded Tempo module. Trivy's remote
 candidate scan found that the official Grafana Ubuntu variant can update its vulnerable
 libc packages during image build, while retaining those two embedded-module findings.
+The canonical stack declared a loopback Tempo query port, but the internal-only network did
+not make that endpoint available to host-side acceptance scripts.
 
 ## Decision
 
 - Place Tempo on a dedicated internal `observability_backend` network. Only the
-  OpenTelemetry Collector and Grafana also join that network. Do not publish Tempo's
-  OTLP receiver to the host; publish only its query port on loopback.
+  OpenTelemetry Collector, Grafana and a disposable validation probe also join that
+  network. Do not publish Tempo's OTLP receiver or query API to the host. Host-side
+  validators query traces through the probe, which has no published ports and runs only
+  for the duration of one query.
 - Keep the Collector on the default network to receive application telemetry and on
   `observability_backend` to forward traces to Tempo. Grafana stays on the default
   network for Prometheus and joins the backend to query Tempo.
@@ -46,3 +50,6 @@ validate this network and image configuration; they cannot be proven by YAML par
 or remote base-image scans. The remaining embedded-module findings are temporarily
 accepted for the loopback development observability stack only. Review and replace the
 images before the recorded exception expiry.
+
+Host-side trace queries use an ephemeral, backend-only container because the isolated
+internal network does not provide the configured Tempo query port to host processes.

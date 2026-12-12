@@ -265,7 +265,6 @@ services:
         bind:
           create_host_path: false
       - tempo-data:/var/tempo
-    ports: ["127.0.0.1:3200:3200"]
   grafana:
     profiles: ["observability"]
     image: vehicle-platform-grafana:local

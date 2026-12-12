@@ -46,8 +46,9 @@ for attempt in {1..30}; do
 done
 test -s .validation/observability/correlated-log.json
 
-wait_http_status "http://127.0.0.1:3200/api/traces/${trace_id}" 200 \
-  .validation/observability/tempo-trace.json 60 2
+docker compose -f compose.yaml -f infra/docker/observability/compose.yaml \
+  --profile observability-query run --rm --no-deps -T tempo-query "$trace_id" 60 \
+  > .validation/observability/tempo-trace.json
 apps/api/.venv/bin/python - <<'PY'
 import json
 from pathlib import Path
@@ -76,8 +77,9 @@ wait_http_status http://127.0.0.1:3001/api/health 200 \
   .validation/observability/grafana-health.json 60 2
 wait_http_status http://127.0.0.1:9090/-/healthy 200 \
   .validation/observability/prometheus-health.txt 60 2
-wait_http_status http://127.0.0.1:3200/ready 200 \
-  .validation/observability/tempo-health.txt 60 2
+docker compose -f compose.yaml -f infra/docker/observability/compose.yaml \
+  --profile observability-query run --rm --no-deps -T tempo-query --ready 60 \
+  > .validation/observability/tempo-health.txt
 wait_http_status http://127.0.0.1:13133/ 200 \
   .validation/observability/collector-health.txt 60 2
 
@@ -94,8 +96,9 @@ curl -fsS -H "X-Request-ID: ${recovery_request}" \
   -H "traceparent: 00-${recovery_trace_id}-${span_id}-01" \
   http://127.0.0.1:8000/health/live \
   > .validation/observability/recovery-request.json
-wait_http_status "http://127.0.0.1:3200/api/traces/${recovery_trace_id}" 200 \
-  .validation/observability/recovery-tempo-trace.json 60 2
+docker compose -f compose.yaml -f infra/docker/observability/compose.yaml \
+  --profile observability-query run --rm --no-deps -T tempo-query "$recovery_trace_id" 60 \
+  > .validation/observability/recovery-tempo-trace.json
 apps/api/.venv/bin/python - <<'PY'
 import json
 from pathlib import Path

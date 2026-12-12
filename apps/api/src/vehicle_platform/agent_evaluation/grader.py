@@ -1086,7 +1086,8 @@ def grade(
             or attempt.error_category != "invalid_tool_arguments"
             or attempt.answer_status != "failed"
             or attempt.model_turn_count != 1
-            or attempt.mcp_call_count < 1
+            or not set(attempt.observed_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
+            or not set(attempt.successful_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
             or attempt.findings
             or attempt.source_digest_before != attempt.source_digest_after
             or sha256_bytes(canonical_json(summary)) != probe.output_sha256

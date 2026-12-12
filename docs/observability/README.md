@@ -10,7 +10,9 @@ Exceptions log classification only; driver messages/SQL/connection strings are i
 
 `make observability-up` starts Collector, Prometheus, Tempo and provisioned Grafana at
 http://localhost:3001. Dashboard Foundation shows rate and p95 duration; Explore Tempo finds traces
-by service.name=vehicle-platform-api. Generate traffic with `make observability-check`, inspect
+by service.name=vehicle-platform-api. Tempo stays on the internal observability network; host-side
+validation reads traces through a disposable probe attached only to that network. Generate traffic
+with `make observability-check`, inspect
 `docker compose logs api` for observability-smoke and match request.id to the trace's trace ID.
 Prometheus at http://localhost:9090 queries http_server_requests_total and service_readiness_failures_total.
 

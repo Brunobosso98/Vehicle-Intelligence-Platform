@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 import httpx
+from observability_tempo import query_tempo_trace
 from opentelemetry import context, propagate
 from prometheus_client import generate_latest
 from vehicle_platform.acquisition.adapters import ReplayAdapter
@@ -213,58 +214,50 @@ async def main() -> None:
         }
         names: set[str] = set()
         deadline = time.monotonic() + 60
-        async with httpx.AsyncClient(timeout=5) as backend:
-            while time.monotonic() < deadline:
-                response = await backend.get(
-                    f"http://127.0.0.1:3200/api/traces/{trace_id}"
+        while time.monotonic() < deadline:
+            trace = await query_tempo_trace(trace_id, timeout_seconds=60)
+            batches = trace.get("batches", [])
+            spans = [
+                s
+                for b in batches
+                for scope in b.get(
+                    "scopeSpans", b.get("instrumentationLibrarySpans", [])
                 )
-                if response.status_code == 200:
-                    trace = response.json()
-                    batches = trace.get("batches", [])
-                    spans = [
-                        s
-                        for b in batches
-                        for scope in b.get(
-                            "scopeSpans", b.get("instrumentationLibrarySpans", [])
-                        )
-                        for s in scope["spans"]
-                    ]
-                    names = {s["name"] for s in spans}
-                    services = {
-                        a["value"].get("stringValue")
-                        for b in batches
-                        for a in b["resource"]["attributes"]
-                        if a["key"] == "service.name"
-                    }
-                    if (
-                        required <= names
-                        and {
-                            "vehicle-platform-api",
-                            "vehicle-platform-stream-consumer",
-                            "vehicle-platform-collector",
-                        }
-                        <= services
-                    ):
-                        encoded = json.dumps(trace)
-                        assert (
-                            "db.statement" not in encoded
-                            and "db.query.text" not in encoded
-                        )
-                        assert str(acquisition["ingestion_token"]) not in encoded
-                        assert any(
-                            any(
-                                a["key"] in {"db.system", "db.system.name"}
-                                for a in s.get("attributes", [])
-                            )
-                            for s in spans
-                        )
-                        (evidence / "phases-1-5-trace.json").write_text(encoded)
-                        break
-                await asyncio.sleep(1)
-            else:
-                raise RuntimeError(
-                    f"missing delivered stage spans: {sorted(required - names)}"
+                for s in scope["spans"]
+            ]
+            names = {s["name"] for s in spans}
+            services = {
+                a["value"].get("stringValue")
+                for b in batches
+                for a in b["resource"]["attributes"]
+                if a["key"] == "service.name"
+            }
+            if (
+                required <= names
+                and {
+                    "vehicle-platform-api",
+                    "vehicle-platform-stream-consumer",
+                    "vehicle-platform-collector",
+                }
+                <= services
+            ):
+                encoded = json.dumps(trace)
+                assert "db.statement" not in encoded and "db.query.text" not in encoded
+                assert str(acquisition["ingestion_token"]) not in encoded
+                assert any(
+                    any(
+                        a["key"] in {"db.system", "db.system.name"}
+                        for a in s.get("attributes", [])
+                    )
+                    for s in spans
                 )
+                (evidence / "phases-1-5-trace.json").write_text(encoded)
+                break
+            await asyncio.sleep(1)
+        else:
+            raise RuntimeError(
+                f"missing delivered stage spans: {sorted(required - names)}"
+            )
         response = await client.get("/metrics")
         response.raise_for_status()
         for metric in (

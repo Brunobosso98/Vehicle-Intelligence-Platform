@@ -2703,6 +2703,33 @@ async def _evaluate_orphaned_run_recovery(
     return attempt.model_copy(update={"status": status, "reasons": reasons})
 
 
+async def _wait_for_api_readiness(
+    api: httpx.AsyncClient,
+    *,
+    timeout_seconds: float = 30,
+    retry_interval_seconds: float = 0.5,
+) -> httpx.Response:
+    """Wait for API recovery after database access is restored."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout_seconds
+    last_failure = "no_response"
+    while loop.time() < deadline:
+        try:
+            response = await api.get("/health/ready")
+        except httpx.TransportError as exc:
+            last_failure = type(exc).__name__
+        else:
+            if response.status_code == 200:
+                return response
+            last_failure = f"http_status_{response.status_code}"
+        remaining = deadline - loop.time()
+        if remaining > 0:
+            await asyncio.sleep(min(retry_interval_seconds, remaining))
+    raise AssertionError(
+        f"database_failure_api_recovery_timeout:{last_failure}"
+    ) from None
+
+
 @_bounded_case
 async def _evaluate_database_failure(
     api: httpx.AsyncClient,
@@ -2767,7 +2794,7 @@ async def _evaluate_database_failure(
             async with engine.begin() as connection:
                 await connection.execute(text("ALTER ROLE vehicle LOGIN"))
 
-        health = await api.get("/health/ready")
+        health = await _wait_for_api_readiness(api)
         after_counts = await counts()
         async with engine.connect() as connection:
             await connection.execute(text("SET TRANSACTION READ ONLY"))
