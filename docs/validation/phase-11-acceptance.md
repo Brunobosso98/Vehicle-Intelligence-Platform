@@ -1,6 +1,6 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — the latest pushed exact-SHA acceptance failed before the 54-case run; the local Alpine and telemetry fixes have not run in Docker/CI, and the independent holdout is absent.**
+**Status: NOT VERIFIED — local cloud-compatible validation passes on `ec4feb4559a6a32289da10a41df5a4c6028dfcf0`, but the corrected source has not run in Docker/CI and the independent acceptance-selected holdout is absent.**
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
@@ -970,3 +970,23 @@ this narrow checksum-provenance change and has not been rerun. No exact-SHA CI o
 54-case run exists for this candidate. PR #65 remains open, draft and unmerged at remote SHA
 `68a5cdd11bf242c3bc93105fcede2f15b176880a`. The independently selected holdout remains absent, so
 Phase 11 is **NOT VERIFIED**.
+
+## Current local validation — `ec4feb4` — 2026-12-11
+
+`make verify-cloud` completed successfully on local HEAD
+`ec4feb4559a6a32289da10a41df5a4c6028dfcf0`. It passed 1,778 API tests with 95.29% line and
+90.01% branch coverage; 140 web tests; API and web lint/type checks; strict Phase 11 script and
+API source typing; contracts, docs and formatting checks; production build; deterministic Phase
+0–5 acceptance; telemetry, pull, acquisition and analytics evaluations; benchmarks; and cloud
+security/dependency scans. The run exited 0.
+
+Docker, PostgreSQL readiness tools and a local disposable stack are unavailable in this
+environment. Therefore this run did not execute the 54-case Phase 11 API/MCP acceptance, the
+container-backed regression suites or exact-SHA GitHub Actions. Those remain **CI REQUIRED**.
+PR #65 is still open and draft at remote SHA
+`68a5cdd11bf242c3bc93105fcede2f15b176880a`; its old checks failed at image-build/acceptance setup
+before the Phase 11 cases because Alpine's `libexpat` pin was stale. The local package-pin fix has
+not been exercised in Docker. The independent acceptance-selected hidden holdout is not present
+in the repository, and the Phase 11 workflow invokes the visible acceptance target without
+selecting or injecting a separate hidden corpus. The local run improves confidence in the
+candidate but does not satisfy those gates; Phase 11 remains **NOT VERIFIED**.
