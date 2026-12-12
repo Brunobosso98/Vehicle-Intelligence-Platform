@@ -88,6 +88,7 @@ def score_thresholds(
     route_measured = sum(
         attempt_by_id.get(case.case_id) is not None
         and attempt_by_id[case.case_id].status is not AttemptStatus.NOT_RUN
+        and attempt_by_id[case.case_id].observed_route is not None
         for case in route_cases
     )
     route_correct = sum(

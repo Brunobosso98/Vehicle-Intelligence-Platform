@@ -147,6 +147,7 @@ async def runtime(
     provider_fault: str | None = None,
     provider_retry_error: str | None = None,
     agent_max_concurrent_runs: int | None = None,
+    agent_max_provider_retries: int | None = None,
     model_timeout_seconds: float | None = None,
     specialist_timeout_seconds: float | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
@@ -208,6 +209,10 @@ async def runtime(
         if not 1 <= agent_max_concurrent_runs <= 8:
             raise ValueError("agent concurrency fixture must be between 1 and 8")
         env["VIP_AGENT_MAX_CONCURRENT_RUNS"] = str(agent_max_concurrent_runs)
+    if agent_max_provider_retries is not None:
+        if not 0 <= agent_max_provider_retries <= 2:
+            raise ValueError("agent provider retry fixture must be between 0 and 2")
+        env["VIP_AGENT_MAX_PROVIDER_RETRIES"] = str(agent_max_provider_retries)
     if model_timeout_seconds is not None:
         if not 0 < model_timeout_seconds <= 60:
             raise ValueError("model timeout fixture must be between 0 and 60 seconds")

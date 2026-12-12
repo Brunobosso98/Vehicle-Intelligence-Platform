@@ -464,7 +464,9 @@ class Orchestrator:
             raise
         except TimeoutError:
             call.status, call.error_category = "failed", "tool_timeout"
-            raise AgentError("tool_timeout") from None
+            # Keep the precise timeout in the tool audit while exposing the stable
+            # dependency category on the failed AgentRun.
+            raise AgentError("dependency_unavailable") from None
         except Exception:
             call.status, call.error_category = "failed", "mcp_unavailable"
             raise AgentError("mcp_unavailable") from None

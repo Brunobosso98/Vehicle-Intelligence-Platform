@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -78,6 +79,19 @@ TABLES = (
     "mlops_step_events",
 )
 MLOPS_TABLES = tuple(table for table in TABLES if table.startswith("mlops_"))
+
+
+def _prediction_cutoff_value(value: Any) -> str:
+    """Normalize a stored UTC cutoff to the Agent Evidence ISO representation."""
+    if not isinstance(value, str):
+        raise ValueError("prediction_evidence_cutoff_invalid")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("prediction_evidence_cutoff_invalid") from None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError("prediction_evidence_cutoff_invalid")
+    return parsed.isoformat()
 
 
 def is_disposable_database_url(database_url: str) -> bool:
@@ -570,7 +584,7 @@ async def resolve_prediction_evidence_facts(
             ),
             "/prediction/model_version": row["model_version"],
             "/prediction/source_role": str(row["source_role"]).upper(),
-            "/prediction/effective_cutoff": body.get("effective_cutoff"),
+            "/prediction/effective_cutoff": _prediction_cutoff_value(body.get("effective_cutoff")),
         }
         if any(value is None for value in values.values()):
             raise ValueError("prediction_evidence_oracle_facts_incomplete")

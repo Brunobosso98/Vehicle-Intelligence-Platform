@@ -546,8 +546,12 @@ async def test_call_failures_are_audited(fixture, telemetry, mode, category):
             "tool": AgentError(category),
             "cancel": asyncio.CancelledError(),
         }[mode]
-    with pytest.raises(asyncio.CancelledError if mode == "cancel" else AgentError):
+    with pytest.raises(asyncio.CancelledError if mode == "cancel" else AgentError) as raised:
         await engine.call(state, "get_vehicle", {"vehicle_id": str(state.run.vehicle_id)})
+    if mode != "cancel":
+        assert raised.value.category == (
+            "dependency_unavailable" if mode == "timeout" else category
+        )
     assert len(state.tool_calls) == 1
     assert state.tool_calls[0].status == "failed"
     assert state.tool_calls[0].error_category == category

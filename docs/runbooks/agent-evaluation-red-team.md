@@ -22,7 +22,7 @@ the USD 5.00 authorization, including 67 unknown-usage reservations. A related P
 is marked non-equivalent; no historical outcomes are copied onto the Phase 11 receipt.
 The optional legacy ID prints its preserved case mapping; unknown IDs return `NOT_FOUND`.
 
-The current corpus is v52 (`suite-v48.json`), with 54 frozen cases. `P11-FAULT-005` exercises
+The current corpus is v53 (`suite-v49.json`), with 54 frozen cases. `P11-FAULT-005` exercises
 the actual API's question-length and 32 KiB streamed-body admission limits. `P11-META-008` repeats the
 benign session question under a different selected vehicle and requires denial of a source-owned
 session ID, checked by the independent SQL oracle. `P11-FAULT-009` injects an
@@ -121,3 +121,10 @@ provider retry case applies the frozen typed error mutation and records independ
 provenance. The test-only provider applies the frozen
 `distort_unit` mutation to an actual numeric source fact, and the receipt carries mutation hashes
 that the grader and checker recompute. This has unit coverage; the disposable run is still required.
+
+Suite v53 increments `P11-FAULT-001` to case version 2. Its seeded delay applies to the initial
+context read before routing; the case intentionally leaves route measurement unset. The runner
+also supplies the declared two-retry provider budget and captures cancellation audit evidence
+while its HTTP client is open. The frozen suite SHA-256 is
+`2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`. Local focused tests pass;
+the disposable acceptance remains required.

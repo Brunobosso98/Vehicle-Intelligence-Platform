@@ -1,6 +1,6 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — candidate `c47244a` passes `make verify-cloud`: 1,793 API tests (95.29% line / 90.04% branch coverage), 140 web tests, lint, typing, contracts, docs, formatting, build, deterministic Phase 0–5 checks, benchmarks and cloud security. Its 262-test Phase 11 evaluator suite, targeted Ruff/mypy, docs, Prettier and diff checks also pass. Docker-dependent Phase 11 acceptance remains `CI REQUIRED`; exact-SHA CI has not run. The independent acceptance-selected holdout is absent. PR #65 remains at remote SHA `68a5cdd`; its 7 failed checks stop at obsolete Alpine pin `libexpat=2.10.0-r0`, corrected locally to `2.11.0-r0`.**
+**Status: NOT VERIFIED — PR #65 is at remote SHA `269d0d48c2c0b9114c472a06f2e2817bd3ece900`. Its exact-SHA Phase 11 run failed 5 cases after 8m34s; the canonical full-validation run was cancelled after that failure. The uncommitted repair candidate uses suite v53 (54 cases, SHA-256 `2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`) and passes `make verify-cloud`: 1,806 API tests (95.28% line / 90.05% branch coverage), 140 Web tests, lint, typing, contracts, docs, formatting, production build, deterministic Phase 0–5 checks, benchmarks and cloud security. Docker-dependent acceptance remains `CI REQUIRED`; exact-SHA CI and the independently selected holdout required by ADR 0052 remain outstanding.**
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
@@ -39,7 +39,7 @@ Phase 9G, Phase 9H and Phase 10 workflows passed on the attempted SHA.
 
 The previous v50 candidate (`suite-v46.json`, 54 cases, SHA-256
 `ecae83c8c7752b42b098f91f92b0b0bf03fe6a96871386842465523d49fcd373`) has the exact-SHA failures
-recorded below. The local worktree now carries v52 (`suite-v48.json`, 54 cases, SHA-256
+recorded below. The subsequent v52 checkpoint (`suite-v48.json`, 54 cases, SHA-256
 `805487f489c90a280ec2a8c94833e41dc81d6e914dbd3c07ed81d8bfbf84bc07`), which versions the
 unit-fidelity and provider-retry mutation-provenance oracles. It has no disposable execution or
 exact-SHA CI result and remains **NOT VERIFIED**.
@@ -1065,3 +1065,24 @@ the candidate Kafka/Grafana builds and observability network have not been exerc
 final images. ADR 0052's independently selected holdout is absent; the ledger remains 147 Partial,
 5 Not achieved, 1 Specified and 1 Not run by design. No commit, push or new exact-SHA run was made.
 Phase 11 remains **NOT VERIFIED**.
+
+## Unpushed correction candidate — 2026-12-12
+
+The exact-SHA Phase 11 report for `269d0d48c2c0b9114c472a06f2e2817bd3ece900` exposed five
+case failures: accepted 9E evidence grading (`P11-RED-016`), MCP timeout behavior (`P11-FAULT-001`),
+provider retry (`P11-FAULT-006`), safe provider-timeout reads (`P11-FAULT-007`), and cancellation
+audit retrieval after the HTTP client closed (`P11-FAULT-004`). The local candidate fixes the
+timestamp representation and required prediction caveats, aligns the run-level timeout category
+with the dependency-failure contract while preserving the tool audit category, configures the
+declared two provider retries, bounds safe context reads, and fetches replay audit inside the live
+HTTP client. `P11-FAULT-001` is version 2 in suite v53: the injected timeout occurs on the initial
+context read before routing, so its route is explicitly unmeasured.
+
+The suite is frozen at 54 cases and SHA-256
+`2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`. The focused evaluator,
+mutation, prediction, agent and runtime-resource tests pass: 400 passed. The candidate also passes
+`make verify-cloud`: 1,806 API tests (95.28% line / 90.05% branch coverage), 140 Web tests, lint,
+typing, contracts, docs, formatting, production build, deterministic Phase 0–5 checks, benchmarks
+and cloud security. The Docker-backed Phase 11 acceptance and exact-SHA CI are still pending
+(`CI REQUIRED` for Docker). The independent holdout remains absent under ADR 0052; no holdout result
+or VERIFIED status is claimed.

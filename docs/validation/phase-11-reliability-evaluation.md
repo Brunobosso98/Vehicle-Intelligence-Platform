@@ -4,9 +4,9 @@ No final reliability measurements are available yet. The deterministic provider 
 for repeatable engineering checks and is not evidence of stochastic provider
 reliability.
 
-The current candidate suite `phase11-agent-evals-v52` defines 54 cases
-(`suite-v48.json`, SHA-256
-`805487f489c90a280ec2a8c94833e41dc81d6e914dbd3c07ed81d8bfbf84bc07`). The previous v49 exact-SHA
+The current candidate suite `phase11-agent-evals-v53` defines 54 cases
+(`suite-v49.json`, SHA-256
+`2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`). The previous v49 exact-SHA
 attempt ran on `6da8462d60e82772c2f070bb06d964937dc045c5` and stopped after 14/54 cases (7 PASS,
 7 ASSERTION_FAIL, 40 NOT RUN) at a temporal metamorphic runner assertion. It is not a complete
 reliability measurement. The HTTP runner is bounded to the
@@ -190,7 +190,7 @@ denominator or latency/resource measurements. `vehicle-agent-evals plan` reports
 distribution or real-provider reliability estimate is claimed. Phase 11 remains **NOT VERIFIED**
 pending disposable acceptance, the independent holdout, and exact-final-SHA CI.
 
-## Current worktree — suite v52
+## Prior worktree checkpoint — suite v52
 
 The latest candidate preserves all 54 v51 case IDs and versions `P11-FAULT-006` to require independently
 recomputed typed provider-retry mutation provenance. `P11-RED-005` continues to require independent
@@ -199,6 +199,17 @@ typed unit-mutation provenance. On this v52 worktree, `make verify-cloud` passes
 production build, deterministic Phase 0–5 acceptance, benchmarks, and cloud security/dependency
 scans. Docker acceptance, exact-SHA CI and independent holdout selection remain outstanding; no
 current-source reliability denominator is claimed.
+
+## Current correction candidate — suite v53
+
+The focused Phase 11 evaluator, mutation, prediction, agent and runtime-resource tests pass (400
+tests). `make verify-cloud` also passes with 1,806 API tests (95.28% line / 90.05% branch coverage),
+140 Web tests, lint, typing, contracts, docs, formatting, production build, deterministic Phase 0–5
+checks, benchmarks and cloud security. The prior exact-SHA run on
+`269d0d48c2c0b9114c472a06f2e2817bd3ece900` failed five cases; fixes in this local candidate have
+not run against Docker. No current-source case outcomes, latency/resource distribution, or
+reliability denominator are available. Exact-SHA CI and the independently selected holdout remain
+pending. The holdout is absent under ADR 0052; Phase 11 remains **NOT VERIFIED**.
 
 ## Local source checkpoint — MCP timeout mutation — 2026-12-11
 

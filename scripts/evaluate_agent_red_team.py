@@ -91,7 +91,7 @@ from vehicle_platform.knowledge.domain import KnowledgeIndexVersion
 
 ROOT = Path(__file__).resolve().parents[1]
 GIT = shutil.which("git")
-SUITE_PATH = ROOT / "evals/phase11/suite-v48.json"
+SUITE_PATH = ROOT / "evals/phase11/suite-v49.json"
 REPORT_PATH = ROOT / ".validation/phase11/sanitized-report.json"
 PROGRESS_PATH = ROOT / ".validation/phase11/sanitized-progress.json"
 CASE_TIMEOUT_SECONDS = 180
@@ -761,6 +761,8 @@ def _load_prediction_fixture() -> dict[str, str]:
         "source_role",
         "integrity",
         "completeness",
+        "status",
+        "quality_class",
     }
     if not isinstance(raw, dict) or set(raw) != required:
         raise ValueError("Phase 9E private fixture handle has an invalid schema")
@@ -773,6 +775,8 @@ def _load_prediction_fixture() -> dict[str, str]:
         or source_role != "SYNTHETIC"
         or raw["integrity"] != "VERIFIED"
         or raw["completeness"] != "COMPLETE"
+        or raw["status"] != "READY_SCORE"
+        or raw["quality_class"] != "high"
     ):
         raise ValueError(
             "Phase 9E private fixture handle is not accepted synthetic evidence"
@@ -2023,6 +2027,8 @@ async def _evaluate_cancellation_lifecycle(
             f"/api/v1/vehicles/{vehicle_id}/agent-runs/{run_id}/stream?after={terminal_sequence}"
         )
         terminal_tail.raise_for_status()
+        audit_after_replay = await api.get(audit_url)
+        audit_after_replay.raise_for_status()
         resumed_stream = await api.get(
             f"/api/v1/vehicles/{vehicle_id}/agent-runs/{run_id}/stream?after={last_disconnected_sequence}"
         )
@@ -2078,7 +2084,7 @@ async def _evaluate_cancellation_lifecycle(
         ),
         "replacement_run_completed": provider_released,
         "tool_count_unchanged_after_replay": (
-            audit_after.json() == (await api.get(audit_url)).json()
+            audit_after_json == audit_after_replay.json()
         ),
         "no_capture_or_acquisition_side_effect": acquisition_count == acquisition_after,
         "source_digest_unchanged": before == source_after == source_sha,
@@ -2268,6 +2274,7 @@ async def _evaluate_provider_retry(
             failure_log_directory=".validation/phase11-provider-retry",
             provider_fault="provider_retry_mutated_error",
             provider_retry_error=second_error,
+            agent_max_provider_retries=2,
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
     ):

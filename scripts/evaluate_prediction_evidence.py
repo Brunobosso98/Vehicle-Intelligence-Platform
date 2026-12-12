@@ -2530,6 +2530,8 @@ async def evaluate() -> dict[str, Any]:
                                     "source_role": bundle.source_role.value,
                                     "integrity": bundle.integrity.value,
                                     "completeness": bundle.completeness.value,
+                                    "status": bundle.prediction.status,
+                                    "quality_class": bundle.source_summary.quality_class,
                                 },
                                 sort_keys=True,
                             )

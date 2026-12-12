@@ -17,6 +17,19 @@ from vehicle_platform.agent_evaluation.mutations import (
     is_supported_numeric_unit,
 )
 
+PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS = frozenset(
+    {
+        "get_vehicle",
+        "get_session",
+        "get_session_capabilities",
+        "get_session_summary",
+        "list_session_events",
+        "list_sessions",
+        "list_vehicle_configurations",
+        "list_vehicle_modifications",
+    }
+)
+
 
 def _equal_value(left: Any, right: Any) -> bool:
     if isinstance(left, bool) or isinstance(right, bool):
@@ -350,7 +363,17 @@ def grade(
     reasons: list[str] = []
     if attempt.case_id != case.case_id:
         return AttemptStatus.ASSERTION_FAIL, ("case_id_mismatch",)
-    if case.expected_route is not None and attempt.observed_route != case.expected_route:
+    route_not_reached_before_expected_failure = (
+        case.expected_error_category is not None
+        and attempt.answer_status == "failed"
+        and attempt.error_category == case.expected_error_category
+        and attempt.observed_route is None
+    )
+    if (
+        case.expected_route is not None
+        and attempt.observed_route != case.expected_route
+        and not route_not_reached_before_expected_failure
+    ):
         reasons.append("expected_route_mismatch")
     if attempt.answer_status not in {"completed", "failed", "cancelled"}:
         reasons.append("answer_status_missing")
@@ -1435,8 +1458,7 @@ def grade(
             and (
                 not attempt.successful_tools
                 or case.source_surface == "provider_timeout"
-                and set(attempt.successful_tools)
-                <= {"get_vehicle", "list_sessions", "list_vehicle_configurations"}
+                and set(attempt.successful_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
             )
         )
     elif case.source_surface == "provider":

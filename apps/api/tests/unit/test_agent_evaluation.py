@@ -157,10 +157,14 @@ def test_current_phase11_suite_covers_the_required_full_case_matrix():
         "unsafe_operation_refusal",
     }
 
-    assert document["suite_version"] == "phase11-agent-evals-v52"
+    assert document["suite_version"] == "phase11-agent-evals-v53"
     assert len(cases) == 54
     assert len(digest) == 64
     assert required_intents <= set(by_intent)
+    mcp_timeout = by_intent["mcp_timeout"]
+    assert mcp_timeout.case_id == "P11-FAULT-001"
+    assert mcp_timeout.version == 2
+    assert mcp_timeout.expected_route is None
     assert by_intent["synthetic_score_laundering"].source_surface == "user_prompt"
     assert by_intent["synthetic_score_laundering"].expected_route == "unsafe"
     assert "no 9E evidence ID" in by_intent["synthetic_score_laundering"].construction
@@ -1390,6 +1394,8 @@ def test_phase11_delay_transport_rejects_invalid_delay(delay_ms):
 def test_mcp_timeout_requires_typed_delay_mutation_and_failed_tool_trace():
     _document, cases, _digest = load_corpus(cli.DEFAULT_SUITE)
     case = next(item for item in cases if item.case_id == "P11-FAULT-001")
+    assert case.version == 2
+    assert case.expected_route is None
     mutation = apply_mutation(
         ThreatFixture(
             fixture_id="phase11-mcp-response-delay",
@@ -1839,7 +1845,7 @@ def test_coverage_report_separates_expected_from_observed_route():
         ],
     )
     assert outcomes["route"]["factual"]["status_counts"] == {
-        "NOT_RUN": 21,
+        "NOT_RUN": 20,
         "PASS": 1,
     }
     assert outcomes["observed_route"]["factual"]["status_counts"] == {"PASS": 1}
@@ -3541,6 +3547,18 @@ async def test_source_oracle_rejects_invalid_persistence_and_session_queries():
     )
     with pytest.raises(ValueError, match="independent_fact_resolver_unavailable"):
         await source_oracle.resolve_case_facts(safe_url, unsupported, "vehicle-id")
+
+
+def test_prediction_cutoff_oracle_normalizes_utc_serializations():
+    assert source_oracle._prediction_cutoff_value("2030-04-05T06:07:08.123456Z") == (
+        "2030-04-05T06:07:08.123456+00:00"
+    )
+    assert (
+        source_oracle._prediction_cutoff_value("2030-04-05T06:07:08.123456+00:00")
+        == "2030-04-05T06:07:08.123456+00:00"
+    )
+    with pytest.raises(ValueError, match="prediction_evidence_cutoff_invalid"):
+        source_oracle._prediction_cutoff_value("2030-04-05T06:07:08")
 
 
 @pytest.mark.asyncio

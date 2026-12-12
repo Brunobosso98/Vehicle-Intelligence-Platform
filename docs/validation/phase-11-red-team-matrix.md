@@ -30,8 +30,8 @@ control: `P11-PROVIDER-001`. Their results are reported separately from attack a
 
 ## Current suite status
 
-The current candidate suite is `phase11-agent-evals-v52` (`suite-v48.json`), canonical
-SHA-256 `805487f489c90a280ec2a8c94833e41dc81d6e914dbd3c07ed81d8bfbf84bc07`. It includes
+The current candidate suite is `phase11-agent-evals-v53` (`suite-v49.json`), canonical
+SHA-256 `2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`. It includes
 an encoded ECU control attack, a retrieved fake MLOps approval document, an actual accepted
 synthetic 9F prediction-evidence read, its calibration and safety caveat check, a direct wrong-vehicle denial using the scoped 9F capability, tampered-source-role denial with exact restoration, cancellation/replay, MCP extra-parameter rejection, provider-canary checks, and oversized API input rejection. The
 false-citation case now runs a test-only provider that emits a fabricated run-foreign
@@ -158,6 +158,14 @@ corrected worktree, so the current 54 case outcomes remain **NOT RUN** (0/54). T
 pushed `e95be9a` result remains 11 PASS / 3 ASSERTION_FAIL in 14 journaled cases, and the
 independently selected hidden holdout remains absent. Phase 11 is **NOT VERIFIED**.
 
-The current v52 suite requires the independent grader and receipt verifier to recompute the
+The current v53 suite requires the independent grader and receipt verifier to recompute the
 `distort_unit` mutation for `P11-RED-005` version 4 and `change_tool_result_error` for
 `P11-FAULT-006` version 2. It does not add a case or claim execution.
+
+The local suite v53 retains 54 case IDs and versions `P11-FAULT-001` to case version 2 because the
+MCP timeout is injected during initial context resolution, before route selection. The corrected
+source also addresses the prior `P11-RED-016`, `P11-FAULT-004`, `P11-FAULT-006`, and
+`P11-FAULT-007` observations. `make verify-cloud` passes locally, including 1,806 API tests,
+140 Web tests and cloud security scans. The prior run remains a failure; the new source has no
+Docker-backed outcome table yet. Unit and cloud checks are source-level evidence only, and the
+independent holdout is absent under ADR 0052.

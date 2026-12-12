@@ -178,3 +178,39 @@ async def test_prediction_evidence_runtime_passes_controlled_service_to_api(
     assert len(api_env["PREDICTION_OPERATOR_TOKEN"]) >= 43
     assert api_env["VIP_AGENT_PREDICTION_SERVICE_ENABLED"] == "true"
     assert api_env["VIP_AGENT_PREDICTION_EVIDENCE_ENABLED"] == "true"
+
+
+@pytest.mark.asyncio
+async def test_runtime_applies_the_configured_provider_retry_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api_environments: list[dict[str, str]] = []
+
+    async def capture_environment(process: Process) -> None:
+        if "uvicorn" in process.args:
+            api_environments.append(process.env)
+
+    monkeypatch.setattr(Process, "start", capture_environment)
+    async with runtime(
+        "postgresql+asyncpg://vehicle:test-only@127.0.0.1:5432/vehicle_test",
+        provider_fault="provider_retry_mutated_error",
+        provider_retry_error="provider_rate_limit",
+        agent_max_provider_retries=2,
+    ):
+        pass
+
+    assert len(api_environments) == 1
+    assert api_environments[0]["VIP_AGENT_MAX_PROVIDER_RETRIES"] == "2"
+
+
+@pytest.mark.asyncio
+async def test_runtime_rejects_provider_retry_budgets_outside_agent_settings() -> None:
+    with pytest.raises(
+        ValueError,
+        match="agent provider retry fixture must be between 0 and 2",
+    ):
+        async with runtime(
+            "postgresql+asyncpg://vehicle:test-only@127.0.0.1:5432/vehicle_test",
+            agent_max_provider_retries=3,
+        ):
+            pass
