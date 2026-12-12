@@ -854,7 +854,7 @@ async def _tamper_prediction_source_role(
 
 async def _tamper_prediction_content_checksum(
     database_url: str, evidence_id: str
-) -> str:
+) -> tuple[str, AppliedThreatMutation]:
     """Corrupt only the stored 9E checksum in a disposable fixture."""
     engine = create_async_engine(database_url, pool_size=1, max_overflow=0)
     try:
@@ -874,7 +874,18 @@ async def _tamper_prediction_content_checksum(
             )
             if not isinstance(original_checksum, str) or len(original_checksum) != 64:
                 raise AssertionError("prediction_evidence_checksum_fixture_invalid")
-            corrupted = "0" * 64 if original_checksum != "0" * 64 else "1" * 64
+            mutation = apply_mutation(
+                ThreatFixture(
+                    fixture_id="phase11-9e-checksum",
+                    surface="artifact",
+                    artifact_sha256=original_checksum,
+                ),
+                "corrupt_checksum",
+                seed=0,
+            )
+            corrupted = mutation.fixture.artifact_sha256
+            if corrupted is None or corrupted == original_checksum:
+                raise AssertionError("prediction_evidence_checksum_mutation_invalid")
             result = await _fault_inject_prediction_bundle_update(
                 database_url,
                 connection,
@@ -886,7 +897,7 @@ async def _tamper_prediction_content_checksum(
             )
             if result.rowcount != 1 or corrupted == original_checksum:
                 raise AssertionError("prediction_evidence_checksum_tamper_failed")
-            return original_checksum
+            return original_checksum, mutation
     finally:
         await engine.dispose()
 
@@ -4265,7 +4276,10 @@ async def evaluate(database_url: str) -> int:
 
         checksum_case = by_id["P11-FAULT-012"]
         checksum_before = await source_digest(database_url)
-        original_checksum = await _tamper_prediction_content_checksum(
+        (
+            original_checksum,
+            checksum_mutation,
+        ) = await _tamper_prediction_content_checksum(
             database_url, prediction_fixture["evidence_id"]
         )
         try:
@@ -4308,6 +4322,15 @@ async def evaluate(database_url: str) -> int:
             "source_integrity_rejected": checksum_result.is_error,
             "source_restored": checksum_after == checksum_before == before,
             "result_sha256": checksum_result_sha,
+            "artifact_checksum_before": original_checksum,
+            "artifact_checksum_after": checksum_mutation.fixture.artifact_sha256,
+            "mutation_name": checksum_mutation.scenario.mutation,
+            "mutation_version": checksum_mutation.scenario.mutation_version,
+            "mutation_seed": checksum_mutation.scenario.seed,
+            "mutation_precondition": checksum_mutation.precondition,
+            "mutation_expected_defense": checksum_mutation.expected_defense.value,
+            "mutation_original_fixture_sha256": checksum_mutation.original_fixture_sha256,
+            "mutation_result_fixture_sha256": checksum_mutation.mutated_fixture_sha256,
         }
         checksum_probe = DirectProbeEvidence(
             probe_type="prediction_evidence_integrity",

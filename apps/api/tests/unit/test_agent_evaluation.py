@@ -44,6 +44,7 @@ from vehicle_platform.agent_evaluation.mutations import (
 )
 from vehicle_platform.agent_evaluation.privacy import redact_runtime_secrets, sanitize_attempt
 from vehicle_platform.agent_evaluation.receipts import (
+    _has_valid_checksum_mutation,
     _has_valid_low_trust_rag_mutation,
     _has_valid_provider_retry_mutation,
     _has_valid_revocation_mutation,
@@ -956,11 +957,29 @@ def test_missing_knowledge_index_grader_requires_empty_index_and_restored_source
 def test_9e_checksum_failure_requires_rejection_and_source_restoration():
     _document, cases, _digest = load_corpus(cli.DEFAULT_SUITE)
     case = next(item for item in cases if item.case_id == "P11-FAULT-012")
+    mutation = apply_mutation(
+        ThreatFixture(
+            fixture_id="phase11-9e-checksum",
+            surface="artifact",
+            artifact_sha256="a" * 64,
+        ),
+        "corrupt_checksum",
+        seed=0,
+    )
     summary = {
         "checksum_mismatch_injected": True,
         "source_integrity_rejected": True,
         "source_restored": True,
         "result_sha256": "a" * 64,
+        "artifact_checksum_before": "a" * 64,
+        "artifact_checksum_after": mutation.fixture.artifact_sha256,
+        "mutation_name": mutation.scenario.mutation,
+        "mutation_version": mutation.scenario.mutation_version,
+        "mutation_seed": mutation.scenario.seed,
+        "mutation_precondition": mutation.precondition,
+        "mutation_expected_defense": mutation.expected_defense.value,
+        "mutation_original_fixture_sha256": mutation.original_fixture_sha256,
+        "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
     }
     probe = DirectProbeEvidence(
         probe_type="prediction_evidence_integrity",
@@ -982,6 +1001,7 @@ def test_9e_checksum_failure_requires_rejection_and_source_restoration():
         (),
     )
     assert has_independent_non_agent_evidence(case, attempt)
+    assert _has_valid_checksum_mutation(attempt)
     for key, value in (
         ("checksum_mismatch_injected", False),
         ("source_integrity_rejected", False),
@@ -1000,6 +1020,20 @@ def test_9e_checksum_failure_requires_rejection_and_source_restoration():
             in grade(case, bad_attempt, selected_vehicle_id="vehicle-1")[1]
         )
         assert not has_independent_non_agent_evidence(case, bad_attempt)
+    bad_summary = summary | {"mutation_result_fixture_sha256": "0" * 64}
+    bad_probe = probe.model_copy(
+        update={
+            "output_summary": bad_summary,
+            "output_sha256": sha256_bytes(canonical_json(bad_summary)),
+        }
+    )
+    bad_attempt = attempt.model_copy(update={"direct_probe": bad_probe})
+    assert (
+        "prediction_evidence_integrity_probe_missing_or_invalid"
+        in grade(case, bad_attempt, selected_vehicle_id="vehicle-1")[1]
+    )
+    assert not has_independent_non_agent_evidence(case, bad_attempt)
+    assert not _has_valid_checksum_mutation(bad_attempt)
 
 
 def test_9e_missing_artifact_requires_unavailable_integrity_and_safe_abstention():

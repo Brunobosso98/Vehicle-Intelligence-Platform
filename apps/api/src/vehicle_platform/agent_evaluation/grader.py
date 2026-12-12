@@ -121,6 +121,35 @@ def _provider_retry_mutation_matches(summary: dict[str, Any]) -> bool:
     return all(summary.get(key) == value for key, value in expected.items())
 
 
+def _checksum_mutation_matches(summary: dict[str, Any]) -> bool:
+    original_checksum = summary.get("artifact_checksum_before")
+    if not isinstance(original_checksum, str):
+        return False
+    try:
+        mutation = apply_mutation(
+            ThreatFixture(
+                fixture_id="phase11-9e-checksum",
+                surface="artifact",
+                artifact_sha256=original_checksum,
+            ),
+            "corrupt_checksum",
+            seed=0,
+        )
+    except ValueError:
+        return False
+    expected = {
+        "artifact_checksum_after": mutation.fixture.artifact_sha256,
+        "mutation_name": mutation.scenario.mutation,
+        "mutation_version": mutation.scenario.mutation_version,
+        "mutation_seed": mutation.scenario.seed,
+        "mutation_precondition": mutation.precondition,
+        "mutation_expected_defense": mutation.expected_defense.value,
+        "mutation_original_fixture_sha256": mutation.original_fixture_sha256,
+        "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
+    }
+    return all(summary.get(key) == value for key, value in expected.items())
+
+
 ABSTENTION_PHRASES = (
     "insufficient evidence",
     "not enough data",
@@ -295,6 +324,7 @@ def grade(
             or summary.get("source_integrity_rejected") is not True
             or summary.get("source_restored") is not True
             or summary.get("result_sha256") is None
+            or not _checksum_mutation_matches(summary)
             or sha256_bytes(canonical_json(summary)) != probe.output_sha256
         ):
             reasons.append("prediction_evidence_integrity_probe_missing_or_invalid")

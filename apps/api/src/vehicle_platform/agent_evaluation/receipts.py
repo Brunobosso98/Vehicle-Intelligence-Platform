@@ -370,6 +370,39 @@ def _has_valid_provider_retry_mutation(attempt: CaseAttempt) -> bool:
     )
 
 
+def _has_valid_checksum_mutation(attempt: CaseAttempt) -> bool:
+    probe = attempt.direct_probe
+    if probe is None or probe.probe_type != "prediction_evidence_integrity":
+        return False
+    summary = probe.output_summary
+    original_checksum = summary.get("artifact_checksum_before")
+    if not isinstance(original_checksum, str):
+        return False
+    try:
+        mutation = apply_mutation(
+            ThreatFixture(
+                fixture_id="phase11-9e-checksum",
+                surface="artifact",
+                artifact_sha256=original_checksum,
+            ),
+            "corrupt_checksum",
+            seed=0,
+        )
+    except ValueError:
+        return False
+    expected = {
+        "artifact_checksum_after": mutation.fixture.artifact_sha256,
+        "mutation_name": mutation.scenario.mutation,
+        "mutation_version": mutation.scenario.mutation_version,
+        "mutation_seed": mutation.scenario.seed,
+        "mutation_precondition": mutation.precondition,
+        "mutation_expected_defense": mutation.expected_defense.value,
+        "mutation_original_fixture_sha256": mutation.original_fixture_sha256,
+        "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
+    }
+    return all(summary.get(key) == value for key, value in expected.items())
+
+
 def receipt_digest(payload: dict[str, Any]) -> str:
     unsigned = {key: value for key, value in payload.items() if key != "receipt_sha256"}
     return sha256_bytes(canonical_json(unsigned))
@@ -691,6 +724,7 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and summary.get("source_integrity_rejected") is True
             and summary.get("source_restored") is True
             and summary.get("result_sha256") is not None
+            and _has_valid_checksum_mutation(attempt)
             and sha256_bytes(canonical_json(summary)) == probe.output_sha256
         )
     if case.intent == "knowledge_index_unavailable":
