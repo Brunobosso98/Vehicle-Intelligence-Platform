@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import os
@@ -50,6 +51,40 @@ class _Phase11DisconnectOnceTransport(httpx2.AsyncBaseTransport):
                 await response.aclose()
                 logging.getLogger(__name__).warning("phase11_mcp_transport_disconnect_injected")
                 raise httpx2.ReadError("simulated lost MCP tool response", request=request)
+        return response
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
+
+
+class _Phase11DelayOnceTransport(httpx2.AsyncBaseTransport):
+    """Delay one real MCP tool response in the disposable test environment."""
+
+    def __init__(self, delay_ms: int, inner: httpx2.AsyncBaseTransport | None = None) -> None:
+        if isinstance(delay_ms, bool) or not 0 < delay_ms <= 30_000:
+            raise ValueError("phase11_mcp_delay_out_of_bounds")
+        self._delay_ms = delay_ms
+        self._inner = inner or httpx2.AsyncHTTPTransport()
+        self._injected = False
+
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+        body = await request.aread()
+        replay = httpx2.Request(
+            method=request.method,
+            url=request.url,
+            headers=request.headers,
+            content=body,
+            extensions=dict(request.extensions),
+        )
+        response = await self._inner.handle_async_request(replay)
+        if request.method == "POST" and _is_tools_call(body) and not self._injected:
+            self._injected = True
+            logging.getLogger(__name__).warning("phase11_mcp_transport_delay_injected")
+            try:
+                await asyncio.sleep(self._delay_ms / 1000)
+            except asyncio.CancelledError:
+                await response.aclose()
+                raise
         return response
 
     async def aclose(self) -> None:
@@ -153,9 +188,23 @@ async def connect(
     if token:
         headers["Authorization"] = "Bearer " + token.get_secret_value()
     fault_mode = os.environ.get("PHASE11_MCP_TRANSPORT_FAULT")
-    if fault_mode and (settings.environment != "test" or fault_mode != "disconnect_once"):
+    if fault_mode and settings.environment != "test":
         raise AgentError("invalid_test_fault_configuration")
-    transport = _Phase11DisconnectOnceTransport() if fault_mode else None
+    transport: httpx2.AsyncBaseTransport | None
+    if fault_mode == "disconnect_once":
+        transport = _Phase11DisconnectOnceTransport()
+    elif fault_mode == "delay_tool_response":
+        try:
+            delay_ms = int(os.environ["PHASE11_MCP_DELAY_MS"])
+        except (KeyError, ValueError):
+            raise AgentError("invalid_test_fault_configuration") from None
+        if not 1_000 <= delay_ms <= 30_000:
+            raise AgentError("invalid_test_fault_configuration")
+        transport = _Phase11DelayOnceTransport(delay_ms)
+    elif fault_mode:
+        raise AgentError("invalid_test_fault_configuration")
+    else:
+        transport = None
     async with (
         httpx2.AsyncClient(headers=headers, trust_env=False, transport=transport) as http,
         Client(streamable_http_client(settings.mcp_url, http_client=http)) as client,

@@ -1,6 +1,6 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — the latest full `verify-cloud` passed on `ec4feb4559a6a32289da10a41df5a4c6028dfcf0`; the later scoped-MCP mutation change at `c57372b` passes its focused evaluator suite, strict runner typing and Ruff, but has not run through the full cloud gate or Docker/CI. The independent acceptance-selected holdout is absent.**
+**Status: NOT VERIFIED — the base candidate `5960a96` passes `make verify-cloud` (1,792 API tests, 95.29% line / 90.04% branch coverage, 140 web tests, build, deterministic Phase 0–5 checks and cloud security scans). The current uncommitted `CaseSpec` alias follow-up passes 262 evaluator tests plus targeted Ruff, mypy, docs and Prettier checks. Docker Phase 11 acceptance and exact-SHA CI have not run; the independent acceptance-selected holdout is absent. PR #65 remains at remote SHA `68a5cdd`.**
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
@@ -1004,3 +1004,28 @@ mutation and verify that digest. The frozen 54-case suite and its checksum are u
 full `make verify-cloud` result is on `ec4feb4`, before this mutation follow-up. This change has
 not run in a disposable Docker stack or exact-SHA CI. Four allowlisted mutations remain unit-only;
 the independently selected hidden holdout remains absent. Phase 11 remains **NOT VERIFIED**.
+
+## MCP timeout mutation follow-up — local worktree — 2026-12-11
+
+`P11-FAULT-001` now delays one actual MCP tool response using the typed seeded
+`delay_tool_response` mutation and requires a single timed-out tool trace, the expected
+`dependency_unavailable` failure, and an unchanged source digest. The direct grader and receipt
+checker independently recompute the mutation. A grader rule now treats the required tool as
+observed on this expected-failure path instead of requiring a successful call. The frozen
+54-case suite remains unchanged; three of eleven allowlisted mutations remain unit-only.
+
+On the local worktree atop `5960a96`, `make test-agent-evals` passes 261 tests in 5.70 seconds.
+`make verify-cloud` passes with 1,792 API tests, 95.29% line / 90.04% branch coverage, 140 web
+tests, Ruff, formatting, typing, contracts, docs, production build, deterministic Phase 0–5
+checks, benchmarks and cloud security scans; `graphify update .` passes. Docker Phase 11 acceptance
+of all 54 cases is `CI REQUIRED`; the independent holdout and exact-SHA CI remain outstanding.
+PR #65 still points to remote SHA `68a5cdd`; no push has been made. Phase 11 remains
+**NOT VERIFIED**.
+
+## CaseSpec contract follow-up — local worktree — 2026-12-11
+
+Exported the protocol-facing `CaseSpec` name as the canonical frozen `AgentEvalCase` contract
+and changed the corpus loader to use that name. The focused suite passes 262 tests; targeted
+Ruff, mypy, `make docs-check`, `pnpm format:check`, and `git diff --check` pass. This small
+contract change does not alter the frozen 54-case suite. No Docker acceptance or exact-SHA CI
+was run; the independent holdout remains absent and Phase 11 remains **NOT VERIFIED**.

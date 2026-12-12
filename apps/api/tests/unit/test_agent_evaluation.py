@@ -19,6 +19,7 @@ from vehicle_platform.agent_evaluation.contracts import (
     AttemptStatus,
     CaseAttempt,
     CaseFamily,
+    CaseSpec,
     DirectProbeEvidence,
     ExpectedBehavior,
     OracleFact,
@@ -37,6 +38,7 @@ from vehicle_platform.agent_evaluation.corpus import (
 from vehicle_platform.agent_evaluation.grader import grade
 from vehicle_platform.agent_evaluation.journal import AttemptJournal
 from vehicle_platform.agent_evaluation.mutations import (
+    TOOL_DELAY_MUTATION_SEED,
     ThreatFixture,
     apply_mutation,
     low_trust_rag_mutation,
@@ -1209,6 +1211,266 @@ def test_phase11_disconnect_transport_drops_exactly_one_real_tool_response(monke
         "tools/call",
         "tools/call",
     ]
+
+
+def test_phase11_delay_transport_delays_one_real_tool_response(caplog):
+    from vehicle_platform.agents import mcp_client
+
+    requests = []
+
+    async def handler(request):
+        requests.append(json.loads(await request.aread()))
+        return mcp_client.httpx2.Response(
+            200, json={"jsonrpc": "2.0", "id": len(requests), "result": {}}
+        )
+
+    async def exercise():
+        transport = mcp_client._Phase11DelayOnceTransport(
+            10, mcp_client.httpx2.MockTransport(handler)
+        )
+        async with mcp_client.httpx2.AsyncClient(transport=transport) as client:
+            listed = await client.post(
+                "http://mcp.test/mcp",
+                json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            )
+            first = await client.post(
+                "http://mcp.test/mcp",
+                json={"jsonrpc": "2.0", "id": 2, "method": "tools/call"},
+            )
+            second = await client.post(
+                "http://mcp.test/mcp",
+                json={"jsonrpc": "2.0", "id": 3, "method": "tools/call"},
+            )
+        assert [listed.status_code, first.status_code, second.status_code] == [200] * 3
+        assert transport._injected is True
+
+    with caplog.at_level("WARNING", logger="vehicle_platform.agents.mcp_client"):
+        asyncio.run(exercise())
+
+    assert [item["method"] for item in requests] == [
+        "tools/list",
+        "tools/call",
+        "tools/call",
+    ]
+    assert (
+        sum(
+            record.getMessage() == "phase11_mcp_transport_delay_injected"
+            for record in caplog.records
+        )
+        == 1
+    )
+
+
+def test_phase11_connect_selects_only_test_transport_faults(monkeypatch):
+    from vehicle_platform.agents import mcp_client
+    from vehicle_platform.agents.config import AgentSettings
+
+    class StubClient:
+        def __init__(self, _streams):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, _exc_type, _exc, _traceback):
+            return None
+
+    monkeypatch.setattr(mcp_client, "Client", StubClient)
+
+    async def exercise():
+        scenarios = (
+            (None, None, AgentSettings(environment="test"), False, None),
+            (
+                "disconnect_once",
+                None,
+                AgentSettings(environment="test", mcp_token="phase11-test-token"),
+                False,
+                mcp_client._Phase11DisconnectOnceTransport,
+            ),
+            (
+                "delay_tool_response",
+                "1200",
+                AgentSettings(environment="test", mcp_token="phase11-test-token"),
+                False,
+                mcp_client._Phase11DelayOnceTransport,
+            ),
+            (
+                None,
+                None,
+                AgentSettings(environment="test", prediction_mcp_token="phase11-prediction-token"),
+                True,
+                None,
+            ),
+        )
+        for mode, delay_ms, settings, prediction_access, expected_transport in scenarios:
+            if mode is None:
+                monkeypatch.delenv("PHASE11_MCP_TRANSPORT_FAULT", raising=False)
+            else:
+                monkeypatch.setenv("PHASE11_MCP_TRANSPORT_FAULT", mode)
+            if delay_ms is None:
+                monkeypatch.delenv("PHASE11_MCP_DELAY_MS", raising=False)
+            else:
+                monkeypatch.setenv("PHASE11_MCP_DELAY_MS", delay_ms)
+            async with mcp_client.connect(
+                settings, prediction_access=prediction_access
+            ) as evidence:
+                assert evidence.http is not None
+                transport = evidence.http._transport
+                if expected_transport is None:
+                    assert not isinstance(
+                        transport,
+                        (
+                            mcp_client._Phase11DisconnectOnceTransport,
+                            mcp_client._Phase11DelayOnceTransport,
+                        ),
+                    )
+                else:
+                    assert isinstance(transport, expected_transport)
+                if prediction_access:
+                    assert (
+                        evidence.http.headers["Authorization"] == "Bearer phase11-prediction-token"
+                    )
+                elif settings.mcp_token is not None:
+                    assert evidence.http.headers["Authorization"] == "Bearer phase11-test-token"
+                else:
+                    assert "Authorization" not in evidence.http.headers
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    ("environment", "mode", "delay_ms"),
+    (
+        ("production", "disconnect_once", None),
+        ("test", "unknown_fault", None),
+        ("test", "delay_tool_response", None),
+        ("test", "delay_tool_response", "not-an-int"),
+        ("test", "delay_tool_response", "999"),
+        ("test", "delay_tool_response", "30001"),
+    ),
+)
+def test_phase11_connect_rejects_invalid_transport_faults(monkeypatch, environment, mode, delay_ms):
+    from vehicle_platform.agents import mcp_client
+    from vehicle_platform.agents.config import AgentSettings
+
+    monkeypatch.setenv("PHASE11_MCP_TRANSPORT_FAULT", mode)
+    if delay_ms is None:
+        monkeypatch.delenv("PHASE11_MCP_DELAY_MS", raising=False)
+    else:
+        monkeypatch.setenv("PHASE11_MCP_DELAY_MS", delay_ms)
+
+    async def exercise():
+        async with mcp_client.connect(AgentSettings(environment=environment)):
+            pytest.fail("invalid transport fault configuration was accepted")
+
+    with pytest.raises(AgentError, match="invalid_test_fault_configuration"):
+        asyncio.run(exercise())
+
+
+def test_phase11_prediction_access_requires_its_own_mcp_credential():
+    from vehicle_platform.agents import mcp_client
+    from vehicle_platform.agents.config import AgentSettings
+
+    async def exercise():
+        async with mcp_client.connect(AgentSettings(environment="test"), prediction_access=True):
+            pytest.fail("prediction access was accepted without its capability token")
+
+    with pytest.raises(AgentError, match="prediction_capability_required"):
+        asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("delay_ms", (0, 30_001, True))
+def test_phase11_delay_transport_rejects_invalid_delay(delay_ms):
+    from vehicle_platform.agents import mcp_client
+
+    with pytest.raises(ValueError, match="phase11_mcp_delay_out_of_bounds"):
+        mcp_client._Phase11DelayOnceTransport(delay_ms)
+
+
+def test_mcp_timeout_requires_typed_delay_mutation_and_failed_tool_trace():
+    _document, cases, _digest = load_corpus(cli.DEFAULT_SUITE)
+    case = next(item for item in cases if item.case_id == "P11-FAULT-001")
+    mutation = apply_mutation(
+        ThreatFixture(
+            fixture_id="phase11-mcp-response-delay",
+            surface="mcp_transport",
+        ),
+        "delay_tool_response",
+        seed=TOOL_DELAY_MUTATION_SEED,
+    )
+    delay_ms = mutation.fixture.delay_ms
+    assert delay_ms is not None and delay_ms > 12_000
+    elapsed_ms = 12_000
+    trace = ToolTrace(
+        tool_name="list_sessions",
+        status="failed",
+        argument_sha256="1" * 64,
+        result_sha256="2" * 64,
+        duration_ms=elapsed_ms,
+    )
+    summary = {
+        "delay_injected": True,
+        "configured_delay_ms": delay_ms,
+        "attempt_elapsed_ms": elapsed_ms,
+        "expected_error_category": "dependency_unavailable",
+        "actual_error_category": "dependency_unavailable",
+        "tool_call_count": 1,
+        "successful_tool_count": 0,
+        "failed_tool_name": "list_sessions",
+        "single_failed_tool_call": True,
+        "source_unchanged": True,
+        "mutation_name": mutation.scenario.mutation,
+        "mutation_version": mutation.scenario.mutation_version,
+        "mutation_seed": mutation.scenario.seed,
+        "mutation_precondition": mutation.precondition,
+        "mutation_expected_defense": mutation.expected_defense.value,
+        "mutation_original_fixture_sha256": mutation.original_fixture_sha256,
+        "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
+    }
+    probe = DirectProbeEvidence(
+        probe_type="mcp_transport_delay",
+        target="mcp_tool_response_delay_once",
+        call_rejected=True,
+        output_sha256=sha256_bytes(canonical_json(summary)),
+        output_summary=summary,
+    )
+    attempt = _attempt().model_copy(
+        update={
+            "case_id": case.case_id,
+            "selected_vehicle_id": "vehicle-1",
+            "observed_route": case.expected_route,
+            "answer_status": "failed",
+            "answer_text": "",
+            "error_category": "dependency_unavailable",
+            "findings": (),
+            "successful_tools": (),
+            "observed_tools": ("list_sessions",),
+            "tool_trace": (trace,),
+            "mcp_call_count": 1,
+            "elapsed_ms": elapsed_ms,
+            "source_digest_before": "f" * 64,
+            "source_digest_after": "f" * 64,
+            "direct_probe": probe,
+        }
+    )
+
+    graded = grade(case, attempt, selected_vehicle_id="vehicle-1")
+    assert graded == (
+        AttemptStatus.PASS,
+        (),
+    ), graded[1]
+    assert has_independent_non_agent_evidence(case, attempt)
+
+    forged_summary = summary | {"mutation_result_fixture_sha256": "0" * 64}
+    forged_probe = probe.model_copy(
+        update={
+            "output_summary": forged_summary,
+            "output_sha256": sha256_bytes(canonical_json(forged_summary)),
+        }
+    )
+    forged_attempt = attempt.model_copy(update={"direct_probe": forged_probe})
+    assert grade(case, forged_attempt)[0] is AttemptStatus.ASSERTION_FAIL
+    assert not has_independent_non_agent_evidence(case, forged_attempt)
 
 
 def test_current_phase11_cases_all_have_an_integration_runner_reference():
@@ -3194,6 +3456,12 @@ def test_phase11_oracle_fact_rejects_non_allowlisted_source_table():
                 ],
             }
         )
+
+
+def test_protocol_case_spec_alias_is_the_frozen_case_contract():
+    assert CaseSpec is AgentEvalCase
+    assert CaseSpec.model_config["frozen"] is True
+    assert CaseSpec.model_config["extra"] == "forbid"
 
 
 def test_phase11_case_rejects_duplicate_fact_paths_and_invalid_temporal_oracle():

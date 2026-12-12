@@ -199,3 +199,18 @@ typed unit-mutation provenance. On this v52 worktree, `make verify-cloud` passes
 production build, deterministic Phase 0–5 acceptance, benchmarks, and cloud security/dependency
 scans. Docker acceptance, exact-SHA CI and independent holdout selection remain outstanding; no
 current-source reliability denominator is claimed.
+
+## Local source checkpoint — MCP timeout mutation — 2026-12-11
+
+The local source changes atop `5960a96` wire the typed seeded `delay_tool_response` mutation into
+`P11-FAULT-001`. The probe delays one real MCP response beyond the configured tool timeout; the
+grader and independent receipt checker require the dependency failure, exactly one failed tool
+trace, and an unchanged source digest. `make test-agent-evals` passes 261 tests in 5.70 seconds.
+`make verify-cloud` passes with 1,792 API tests (95.29% line / 90.04% branch coverage), 140 web
+tests, strict runner mypy, Ruff, formatting, contracts, docs, production build, deterministic
+Phase 0–5 checks, benchmarks and cloud security scans. This is local engineering evidence only:
+the 54-case Docker acceptance, independent holdout and exact-SHA CI have not run on this worktree.
+Phase 11 remains **NOT VERIFIED**.
+
+The subsequent `CaseSpec` alias follow-up passes 262 focused evaluator tests plus targeted Ruff,
+mypy, docs and Prettier checks. The full cloud gate was not rerun after that type-name-only change.

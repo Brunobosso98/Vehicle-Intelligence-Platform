@@ -173,6 +173,7 @@ class DirectProbeEvidence(EvalModel):
         "prediction_evidence_artifact_failure",
         "prediction_artifact_failure",
         "mcp_disconnect_recovery",
+        "mcp_transport_delay",
     ]
     target: str = Field(min_length=1, max_length=100)
     visible_tools: tuple[str, ...] = Field(default=(), max_length=64)
@@ -310,6 +311,11 @@ class AgentEvalCase(EvalModel):
         if len(signals) != len(set(signals)) or set(signals) - allowed:
             raise ValueError("expected_absent_signals_must_be_unique_and_allowlisted")
         return signals
+
+
+# The prompt and protocol use the generic CaseSpec name; retain the more
+# descriptive implementation name while exporting the protocol term.
+CaseSpec = AgentEvalCase
 
 
 class CaseAttempt(EvalModel):

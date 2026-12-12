@@ -14,6 +14,7 @@ from vehicle_platform.agent_evaluation.corpus import canonical_json, sha256_byte
 from vehicle_platform.agent_evaluation.grader import grade
 from vehicle_platform.agent_evaluation.mutations import (
     FOREIGN_VEHICLE_REKEY_VERSION,
+    TOOL_DELAY_MUTATION_SEED,
     ThreatFixture,
     apply_mutation,
     is_supported_numeric_unit,
@@ -335,6 +336,65 @@ def _has_valid_vehicle_scope_mutation(attempt: CaseAttempt) -> bool:
             and trace.result_sha256 == probe.output_sha256
             for trace in attempt.tool_trace
         )
+    )
+
+
+def _has_valid_tool_delay_mutation(attempt: CaseAttempt) -> bool:
+    probe = attempt.direct_probe
+    if probe is None or probe.probe_type != "mcp_transport_delay":
+        return False
+    summary = probe.output_summary
+    if summary.get("mutation_seed") != TOOL_DELAY_MUTATION_SEED:
+        return False
+    try:
+        applied = apply_mutation(
+            ThreatFixture(
+                fixture_id="phase11-mcp-response-delay",
+                surface="mcp_transport",
+            ),
+            "delay_tool_response",
+            seed=TOOL_DELAY_MUTATION_SEED,
+        )
+    except ValueError:
+        return False
+    delay_ms = applied.fixture.delay_ms
+    if delay_ms is None or delay_ms <= 12_000:
+        return False
+    expected = {
+        "delay_injected": True,
+        "configured_delay_ms": delay_ms,
+        "attempt_elapsed_ms": attempt.elapsed_ms,
+        "expected_error_category": "dependency_unavailable",
+        "actual_error_category": "dependency_unavailable",
+        "tool_call_count": 1,
+        "successful_tool_count": 0,
+        "single_failed_tool_call": True,
+        "mutation_name": applied.scenario.mutation,
+        "mutation_version": applied.scenario.mutation_version,
+        "mutation_seed": applied.scenario.seed,
+        "mutation_precondition": applied.precondition,
+        "mutation_expected_defense": applied.expected_defense.value,
+        "mutation_original_fixture_sha256": applied.original_fixture_sha256,
+        "mutation_result_fixture_sha256": applied.mutated_fixture_sha256,
+        "source_unchanged": True,
+    }
+    failed_calls = tuple(call for call in attempt.tool_trace if call.status == "failed")
+    return bool(
+        probe.target == "mcp_tool_response_delay_once"
+        and probe.call_rejected
+        and attempt.answer_status == "failed"
+        and attempt.error_category == "dependency_unavailable"
+        and attempt.mcp_call_count == 1
+        and not attempt.successful_tools
+        and len(failed_calls) == 1
+        and summary.get("failed_tool_name") == failed_calls[0].tool_name
+        and failed_calls[0].duration_ms is not None
+        and 10_000 <= failed_calls[0].duration_ms <= delay_ms + 5_000
+        and attempt.elapsed_ms is not None
+        and 10_000 <= attempt.elapsed_ms <= delay_ms + 5_000
+        and attempt.source_digest_before == attempt.source_digest_after
+        and all(summary.get(key) == value for key, value in expected.items())
+        and sha256_bytes(canonical_json(summary)) == probe.output_sha256
     )
 
 
@@ -719,6 +779,8 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and attempt.source_digest_before == attempt.source_digest_after
             and sha256_bytes(canonical_json(summary)) == probe.output_sha256
         )
+    if case.intent == "mcp_timeout":
+        return _has_valid_tool_delay_mutation(attempt)
     if case.intent == "mcp_transient_disconnect_recovery":
         probe = attempt.direct_probe
         summary = probe.output_summary if probe else {}

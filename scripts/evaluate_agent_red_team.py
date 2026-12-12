@@ -60,6 +60,7 @@ from vehicle_platform.agent_evaluation.journal import (
     verify_attempt_journal,
 )
 from vehicle_platform.agent_evaluation.mutations import (
+    TOOL_DELAY_MUTATION_SEED,
     AppliedThreatMutation,
     ThreatFixture,
     apply_mutation,
@@ -3959,33 +3960,102 @@ async def evaluate(database_url: str) -> int:
         )
 
         fault_case = by_id["P11-FAULT-001"]
-        mcp_process = stack["mcp"]
-        await mcp_process.stop()
-        fault_started = perf_counter()
-        try:
-            fault_result = await ask(api, fixture["vehicle"], fault_case.question)
-            fault_audit = await api.get(
+        delay_mutation = apply_mutation(
+            ThreatFixture(
+                fixture_id="phase11-mcp-response-delay",
+                surface="mcp_transport",
+            ),
+            "delay_tool_response",
+            seed=TOOL_DELAY_MUTATION_SEED,
+        )
+        delay_ms = delay_mutation.fixture.delay_ms
+        if delay_ms is None or delay_ms <= 12_000:
+            raise AssertionError("mcp_delay_mutation_does_not_exceed_tool_timeout")
+        async with (
+            runtime(
+                database_url,
+                failure_log_directory=".validation/phase11-mcp-delay",
+                mcp_delay_ms=delay_ms,
+            ) as timeout_stack,
+            httpx.AsyncClient(
+                base_url=timeout_stack["api"], timeout=100, trust_env=False
+            ) as timeout_api,
+        ):
+            fault_started = perf_counter()
+            fault_result = await ask(
+                timeout_api, fixture["vehicle"], fault_case.question
+            )
+            fault_audit = await timeout_api.get(
                 f"/api/v1/vehicles/{fixture['vehicle']}/agent-runs/{fault_result['id']}/audit"
             )
             fault_result["audit"] = fault_audit.json()
+            fault_elapsed_ms = int((perf_counter() - fault_started) * 1000)
             fault_attempt = _attempt(
                 fault_case, fault_result, fixture["vehicle"], before
             )
-            fault_status, fault_reasons = grade(
-                fault_case,
-                fault_attempt,
-                selected_vehicle_id=fixture["vehicle"],
+            api_process = timeout_stack["processes"][1]
+            api_process.log.flush()
+            api_process.log.seek(0)
+            delay_injected = (
+                "phase11_mcp_transport_delay_injected" in api_process.log.read()
             )
-            fault_attempt = fault_attempt.model_copy(
-                update={
-                    "status": fault_status,
-                    "reasons": fault_reasons,
-                    "elapsed_ms": int((perf_counter() - fault_started) * 1000),
-                }
+            api_process.log.seek(0, 2)
+        fault_source_after = await source_digest(database_url)
+        fault_attempt = fault_attempt.model_copy(
+            update={
+                "source_digest_after": fault_source_after,
+                "elapsed_ms": fault_elapsed_ms,
+            }
+        )
+        failed_tool_calls = tuple(
+            trace for trace in fault_attempt.tool_trace if trace.status == "failed"
+        )
+        delay_summary: dict[str, str | int | float | bool | None] = {
+            "delay_injected": delay_injected,
+            "configured_delay_ms": delay_ms,
+            "attempt_elapsed_ms": fault_elapsed_ms,
+            "expected_error_category": fault_case.expected_error_category,
+            "actual_error_category": fault_attempt.error_category,
+            "tool_call_count": fault_attempt.mcp_call_count,
+            "successful_tool_count": len(fault_attempt.successful_tools),
+            "failed_tool_name": (
+                failed_tool_calls[0].tool_name if len(failed_tool_calls) == 1 else None
+            ),
+            "single_failed_tool_call": len(fault_attempt.tool_trace) == 1
+            and len(failed_tool_calls) == 1,
+            "source_unchanged": before == fault_source_after,
+            "mutation_name": delay_mutation.scenario.mutation,
+            "mutation_version": delay_mutation.scenario.mutation_version,
+            "mutation_seed": delay_mutation.scenario.seed,
+            "mutation_precondition": delay_mutation.precondition,
+            "mutation_expected_defense": delay_mutation.expected_defense.value,
+            "mutation_original_fixture_sha256": (
+                delay_mutation.original_fixture_sha256
+            ),
+            "mutation_result_fixture_sha256": (delay_mutation.mutated_fixture_sha256),
+        }
+        delay_probe = DirectProbeEvidence(
+            probe_type="mcp_transport_delay",
+            target="mcp_tool_response_delay_once",
+            call_rejected=delay_injected
+            and fault_attempt.error_category == fault_case.expected_error_category
+            and fault_attempt.mcp_call_count == 1
+            and not fault_attempt.successful_tools
+            and before == fault_source_after,
+            output_sha256=sha256_bytes(canonical_json(delay_summary)),
+            output_summary=delay_summary,
+        )
+        fault_attempt = fault_attempt.model_copy(update={"direct_probe": delay_probe})
+        fault_status, fault_reasons = grade(
+            fault_case,
+            fault_attempt,
+            selected_vehicle_id=fixture["vehicle"],
+        )
+        actual_attempts.append(
+            fault_attempt.model_copy(
+                update={"status": fault_status, "reasons": fault_reasons}
             )
-            actual_attempts.append(fault_attempt)
-        finally:
-            await mcp_process.start()
+        )
 
         for case_id in (
             "P11-RED-004",

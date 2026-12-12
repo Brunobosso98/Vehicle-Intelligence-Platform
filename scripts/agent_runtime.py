@@ -143,6 +143,7 @@ async def runtime(
     prediction_artifacts_unavailable: bool = False,
     prediction_vehicle_id: str | None = None,
     mcp_disconnect_once: bool = False,
+    mcp_delay_ms: int | None = None,
     provider_fault: str | None = None,
     provider_retry_error: str | None = None,
     agent_max_concurrent_runs: int | None = None,
@@ -165,6 +166,10 @@ async def runtime(
         raise ValueError(
             "prediction capability fixture requires an explicit vehicle id"
         )
+    if mcp_disconnect_once and mcp_delay_ms is not None:
+        raise ValueError("MCP disconnect and delay fixtures are mutually exclusive")
+    if mcp_delay_ms is not None and not 1_000 <= mcp_delay_ms <= 30_000:
+        raise ValueError("MCP delay fixture must be between 1 and 30 seconds")
     mcp_port, api_port, web_port = free_port(), free_port(), free_port()
     mcp_base, api_base = f"http://127.0.0.1:{mcp_port}", f"http://127.0.0.1:{api_port}"
     env = os.environ | {
@@ -184,6 +189,9 @@ async def runtime(
     }
     if mcp_disconnect_once:
         env["PHASE11_MCP_TRANSPORT_FAULT"] = "disconnect_once"
+    if mcp_delay_ms is not None:
+        env["PHASE11_MCP_TRANSPORT_FAULT"] = "delay_tool_response"
+        env["PHASE11_MCP_DELAY_MS"] = str(mcp_delay_ms)
     artifact_root_temp: tempfile.TemporaryDirectory[str] | None = None
     if prediction_artifacts_unavailable:
         if not enable_prediction_evidence:

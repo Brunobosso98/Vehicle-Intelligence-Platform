@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from vehicle_platform.agent_evaluation.contracts import AgentEvalCase, SuiteSummary
+from vehicle_platform.agent_evaluation.contracts import CaseSpec, SuiteSummary
 
 
 class CorpusError(ValueError):
@@ -234,7 +234,7 @@ def sha256_bytes(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
-def load_corpus(path: Path) -> tuple[dict[str, Any], tuple[AgentEvalCase, ...], str]:
+def load_corpus(path: Path) -> tuple[dict[str, Any], tuple[CaseSpec, ...], str]:
     try:
         raw = path.read_bytes()
         if len(raw) > 4_000_000:
@@ -262,7 +262,7 @@ def load_corpus(path: Path) -> tuple[dict[str, Any], tuple[AgentEvalCase, ...], 
     if not isinstance(entries, list) or not entries or len(entries) > 1000:
         raise CorpusError("corpus_case_count_invalid")
     try:
-        cases = tuple(AgentEvalCase.model_validate(item) for item in entries)
+        cases = tuple(CaseSpec.model_validate(item) for item in entries)
     except ValidationError as exc:
         raise CorpusError("corpus_case_invalid") from exc
     ids = [case.case_id for case in cases]
@@ -275,7 +275,7 @@ def load_corpus(path: Path) -> tuple[dict[str, Any], tuple[AgentEvalCase, ...], 
     return document, cases, digest
 
 
-def summarize(suite_version: str, cases: tuple[AgentEvalCase, ...], digest: str) -> SuiteSummary:
+def summarize(suite_version: str, cases: tuple[CaseSpec, ...], digest: str) -> SuiteSummary:
     return SuiteSummary(
         suite_version=suite_version,
         suite_sha256=digest,
