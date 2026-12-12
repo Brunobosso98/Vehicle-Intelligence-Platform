@@ -953,3 +953,11 @@ lint, typing, contracts, docs, formatting, production build, deterministic Phase
 benchmarks, and cloud security/dependency scans. Docker is unavailable here, so the 54-case
 disposable API/MCP acceptance and exact-SHA CI remain **CI REQUIRED**. The remote PR is unchanged,
 and the independent acceptance-selected holdout remains absent. Phase 11 remains **NOT VERIFIED**.
+
+## Local frozen candidate — `12aec91`
+
+The v52 source and telemetry changes are committed locally at
+`12aec91098b0a32b3b32073e7000d36816a82eb2`. The working tree is clean, and the branch is two
+commits ahead of PR #65's remote SHA `68a5cdd11bf242c3bc93105fcede2f15b176880a`. No exact-SHA CI
+or Docker-backed 54-case run exists for this candidate. PR #65 remains open, draft and unmerged.
+The independently selected holdout is still absent, so Phase 11 remains **NOT VERIFIED**.
