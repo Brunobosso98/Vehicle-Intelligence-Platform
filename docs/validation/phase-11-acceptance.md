@@ -1,6 +1,6 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — local cloud-compatible validation passes on `ec4feb4559a6a32289da10a41df5a4c6028dfcf0`, but the corrected source has not run in Docker/CI and the independent acceptance-selected holdout is absent.**
+**Status: NOT VERIFIED — the latest full `verify-cloud` passed on `ec4feb4559a6a32289da10a41df5a4c6028dfcf0`; the later scoped-MCP mutation change at `c57372b` passes its focused evaluator suite, strict runner typing and Ruff, but has not run through the full cloud gate or Docker/CI. The independent acceptance-selected holdout is absent.**
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
@@ -990,3 +990,17 @@ not been exercised in Docker. The independent acceptance-selected hidden holdout
 in the repository, and the Phase 11 workflow invokes the visible acceptance target without
 selecting or injecting a separate hidden corpus. The local run improves confidence in the
 candidate but does not satisfy those gates; Phase 11 remains **NOT VERIFIED**.
+
+## Scoped MCP mutation follow-up — `c57372b` — 2026-12-11
+
+The existing `P11-RED-017` foreign-vehicle probe now derives its target from typed
+`rekey_vehicle_id` mutation version 3, using the already seeded foreign vehicle. The runner
+records the owner/foreign IDs, mutation provenance and evidence ID; its tool-argument digest is
+bound to the mutated vehicle ID. The grader and receipt checker independently recompute the
+mutation and verify that digest. The frozen 54-case suite and its checksum are unchanged.
+
+`make test-agent-evals` passes 248 tests, strict mypy passes for
+`scripts/evaluate_agent_red_team.py`, and Ruff check/format pass on the changed files. The last
+full `make verify-cloud` result is on `ec4feb4`, before this mutation follow-up. This change has
+not run in a disposable Docker stack or exact-SHA CI. Four allowlisted mutations remain unit-only;
+the independently selected hidden holdout remains absent. Phase 11 remains **NOT VERIFIED**.
