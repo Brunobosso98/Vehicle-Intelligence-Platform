@@ -1,6 +1,6 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — the base candidate `5960a96` passes `make verify-cloud` (1,792 API tests, 95.29% line / 90.04% branch coverage, 140 web tests, build, deterministic Phase 0–5 checks and cloud security scans). The current uncommitted `CaseSpec` alias follow-up passes 262 evaluator tests plus targeted Ruff, mypy, docs and Prettier checks. Docker Phase 11 acceptance and exact-SHA CI have not run; the independent acceptance-selected holdout is absent. PR #65 remains at remote SHA `68a5cdd`.**
+**Status: NOT VERIFIED — candidate `5fabdc2` passes 262 evaluator tests (7.95s), `make docs-check`, Prettier and `git diff --check`; targeted Ruff and mypy also pass. `make verify-cloud` passed on parent `5960a96` (1,792 API tests, 95.29% line / 90.04% branch, 140 web tests, build, deterministic Phase 0–5 checks and cloud security scans), not on `5fabdc2`. Docker Phase 11 acceptance and exact-SHA CI have not run. The independent acceptance-selected holdout is absent. PR #65 remains at remote SHA `68a5cdd`; its 7 failed checks stop at the obsolete Alpine `libexpat=2.10.0-r0` pin, corrected locally to `2.11.0-r0`.**
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
@@ -1022,10 +1022,11 @@ of all 54 cases is `CI REQUIRED`; the independent holdout and exact-SHA CI remai
 PR #65 still points to remote SHA `68a5cdd`; no push has been made. Phase 11 remains
 **NOT VERIFIED**.
 
-## CaseSpec contract follow-up — local worktree — 2026-12-11
+## Candidate commit `5fabdc2` — MCP timeout and CaseSpec — 2026-12-11
 
-Exported the protocol-facing `CaseSpec` name as the canonical frozen `AgentEvalCase` contract
-and changed the corpus loader to use that name. The focused suite passes 262 tests; targeted
-Ruff, mypy, `make docs-check`, `pnpm format:check`, and `git diff --check` pass. This small
-contract change does not alter the frozen 54-case suite. No Docker acceptance or exact-SHA CI
-was run; the independent holdout remains absent and Phase 11 remains **NOT VERIFIED**.
+The commit wires typed seeded `delay_tool_response` into `P11-FAULT-001`; the grader and receipt
+checker independently recompute its provenance. It also exports protocol-facing `CaseSpec` and
+uses it in the corpus loader. The focused suite passes 262 tests in 7.95 seconds; `make docs-check`,
+`pnpm format:check`, `git diff --check`, targeted Ruff and mypy pass. `make verify-cloud` passed on
+parent `5960a96`, not on this commit. Docker Phase 11 acceptance, the independent holdout and
+exact-SHA CI have not run. No push has been made; Phase 11 remains **NOT VERIFIED**.

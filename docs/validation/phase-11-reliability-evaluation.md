@@ -177,18 +177,19 @@ Earlier worktree v50 passed `make test-agent-evals` (228 tests) and `make verify
 tests, 140 web tests, build and security scans). Exact-SHA v50 acceptance, Docker-backed receipt,
 independent hidden holdout and stochastic provider reliability remain outstanding.
 
-## Latest worktree verification — 2026-12-11
+## Latest cloud verification and candidate checkpoint — 2026-12-11
 
-After the evaluator corrections and the LangGraph security dependency update, `make verify-cloud`
-passes on the current uncommitted worktree: 1,763 API tests at 95.31% line and 90.00% branch
+`make verify-cloud` passed on parent `5960a96`: 1,792 API tests at 95.29% line and 90.04% branch
 coverage; 140 web tests; API/web lint and type checks; strict Phase 11 runner typing; contracts,
 docs, formatting and production build; deterministic Phase 0–5 checks; analytics benchmark; and
-Gitleaks, `pip-audit` and Trivy. The current 54-case Phase 11 Docker acceptance has not run on this
-worktree, so it has no reliability denominator or latency/resource measurements. `vehicle-agent-evals
-plan` reports `PLAN_ONLY`, `paid_provider_calls: 0`, and
-`independent_holdout_status: ABSENT_PENDING_INDEPENDENT_ACCEPTANCE`. No current-worktree
-performance distribution or real-provider reliability estimate is claimed. Phase 11 remains
-**NOT VERIFIED** pending disposable acceptance, the independent holdout, and exact-final-SHA CI.
+Gitleaks, `pip-audit` and Trivy. Candidate `5fabdc2` then passed 262 focused evaluator tests, docs,
+formatting and `git diff --check`; `make verify-cloud` has not been rerun on it. The current 54-case
+Phase 11 Docker acceptance has not run on this commit, so it has no current-source reliability
+denominator or latency/resource measurements. `vehicle-agent-evals plan` reports `PLAN_ONLY`,
+`paid_provider_calls: 0`, and
+`independent_holdout_status: ABSENT_PENDING_INDEPENDENT_ACCEPTANCE`. No current-source performance
+distribution or real-provider reliability estimate is claimed. Phase 11 remains **NOT VERIFIED**
+pending disposable acceptance, the independent holdout, and exact-final-SHA CI.
 
 ## Current worktree — suite v52
 
