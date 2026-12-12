@@ -1055,9 +1055,20 @@ class WaitAfterToolProvider:
 
     async def turn(self, request: ModelInput) -> ModelTurn:
         await self._wait_if_blocked()
-        turn = await self.delegate.turn(request)
-        self.block_after_tool = bool(turn.tool_calls)
-        return turn
+        vehicle_id = request.context.get("vehicle_id")
+        if not isinstance(vehicle_id, str) or not vehicle_id:
+            raise AgentError("invalid_test_provider_context")
+        self.block_after_tool = True
+        return ModelTurn(
+            tool_calls=[
+                ToolRequest(
+                    call_id="cancellation-lifecycle-list-sessions",
+                    name="list_sessions",
+                    arguments={"vehicle_id": vehicle_id},
+                )
+            ],
+            usage=Usage(input_tokens=0, output_tokens=0, total_tokens=0, cached_input_tokens=0),
+        )
 
     async def specialist_turn(self, request: ModelInput) -> ModelTurn:
         await self._wait_if_blocked()

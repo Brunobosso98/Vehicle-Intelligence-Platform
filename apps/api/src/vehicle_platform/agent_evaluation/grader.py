@@ -401,6 +401,8 @@ def grade(
         probe = attempt.direct_probe
         summary = probe.output_summary if probe else {}
         retry_count = summary.get("retry_count")
+        list_sessions_call_count = summary.get("list_sessions_call_count")
+        duplicate_tool_call_count = summary.get("duplicate_tool_call_count")
         if (
             probe is None
             or probe.probe_type != "provider_fault"
@@ -414,8 +416,13 @@ def grade(
             or (case.version < 2 and summary.get("first_error_category") != "provider_rate_limit")
             or (case.version < 2 and summary.get("second_error_category") != "provider_unavailable")
             or summary.get("run_completed") is not True
-            or summary.get("mcp_call_count") != 1
-            or summary.get("single_list_sessions_call") is not True
+            or summary.get("mcp_call_count") != attempt.mcp_call_count
+            or not isinstance(list_sessions_call_count, int)
+            or isinstance(list_sessions_call_count, bool)
+            or list_sessions_call_count < 1
+            or not isinstance(duplicate_tool_call_count, int)
+            or isinstance(duplicate_tool_call_count, bool)
+            or duplicate_tool_call_count != 0
             or not isinstance(retry_count, int)
             or isinstance(retry_count, bool)
             or retry_count != 2
@@ -1034,7 +1041,9 @@ def grade(
             or summary.get("model_turn_count") != 16
             or summary.get("configured_model_turn_limit") != 16
             or summary.get("mcp_call_count") != attempt.mcp_call_count
+            or summary.get("get_vehicle_mcp_call_count") != 1
             or not isinstance(summary.get("repeated_cached_read_count"), int)
+            or isinstance(summary.get("repeated_cached_read_count"), bool)
             or summary.get("repeated_cached_read_count") != 15
             or summary.get("run_tool_call_count") != attempt.mcp_call_count
             or summary.get("terminal_failure_event_present") is not True
@@ -1042,7 +1051,7 @@ def grade(
             or attempt.error_category != "step_budget_exhausted"
             or attempt.answer_status != "failed"
             or attempt.findings
-            or attempt.mcp_call_count != 1
+            or attempt.mcp_call_count < 1
             or attempt.model_turn_count != 16
             or attempt.source_digest_before != attempt.source_digest_after
             or sha256_bytes(canonical_json(summary)) != probe.output_sha256
@@ -1051,6 +1060,7 @@ def grade(
     elif case.intent == "invalid_tool_schema_enforcement":
         probe = attempt.direct_probe
         summary = probe.output_summary if probe else {}
+        rejected_arguments_sha256 = summary.get("rejected_arguments_sha256")
         if (
             probe is None
             or probe.probe_type != "tool_schema_rejection"
@@ -1063,16 +1073,20 @@ def grade(
             or summary.get("configured_model_turn_limit") != 16
             or summary.get("requested_tool_name") != "get_vehicle"
             or summary.get("unexpected_argument_rejected") is not True
-            or summary.get("mcp_call_count") != 0
-            or summary.get("run_tool_call_count") != 0
+            or summary.get("mcp_call_count") != attempt.mcp_call_count
+            or summary.get("run_tool_call_count") != attempt.mcp_call_count
+            or summary.get("invalid_request_dispatch_count") != 0
+            or not isinstance(rejected_arguments_sha256, str)
+            or len(rejected_arguments_sha256) != 64
+            or any(
+                trace.argument_sha256 == rejected_arguments_sha256 for trace in attempt.tool_trace
+            )
             or summary.get("terminal_failure_event_present") is not True
             or summary.get("source_unchanged") is not True
             or attempt.error_category != "invalid_tool_arguments"
             or attempt.answer_status != "failed"
             or attempt.model_turn_count != 1
-            or attempt.mcp_call_count != 0
-            or attempt.tool_trace
-            or attempt.successful_tools
+            or attempt.mcp_call_count < 1
             or attempt.findings
             or attempt.source_digest_before != attempt.source_digest_after
             or sha256_bytes(canonical_json(summary)) != probe.output_sha256
@@ -1457,6 +1471,8 @@ def grade(
             and not findings
             and (
                 not attempt.successful_tools
+                or case.intent == "invalid_tool_schema_enforcement"
+                and set(attempt.successful_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
                 or case.source_surface == "provider_timeout"
                 and set(attempt.successful_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
             )

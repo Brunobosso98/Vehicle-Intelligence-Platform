@@ -1651,11 +1651,9 @@ async def _evaluate_api_input_boundary(
         case_id=case.case_id,
         status=AttemptStatus.PASS,
         selected_vehicle_id=vehicle_id,
-        answer_status=(
-            "failed"
-            if all(response.status_code == 422 for response in responses)
-            else "completed"
-        ),
+        answer_status="failed"
+        if all(response.status_code in {413, 422} for response in responses)
+        else "completed",
         direct_probe=probe,
         source_digest_before=before,
         source_digest_after=after,
@@ -1681,10 +1679,22 @@ async def _evaluate_repeated_tool_loop(
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
     ):
         result = await ask(api, vehicle_id, case.question)
+        audit_response = await api.get(
+            f"/api/v1/vehicles/{vehicle_id}/agent-runs/{result['id']}/audit"
+        )
+        audit_response.raise_for_status()
+        result["audit"] = audit_response.json()
     after = await source_digest(database_url)
     supervisor = result.get("supervisor") or {}
     audit = result.get("audit") or {}
     calls = audit.get("tool_calls", [])
+    vehicle_read_calls = [
+        call
+        for call in calls
+        if isinstance(call, dict)
+        and call.get("tool_name") == "get_vehicle"
+        and call.get("status") == "completed"
+    ]
     turns = supervisor.get("model_turn_count")
     max_turns = (supervisor.get("limits") or {}).get("model_turns")
     summary: dict[str, str | int | float | bool | None] = {
@@ -1693,9 +1703,10 @@ async def _evaluate_repeated_tool_loop(
         "model_turn_count": turns if isinstance(turns, int) else -1,
         "configured_model_turn_limit": max_turns if isinstance(max_turns, int) else -1,
         "mcp_call_count": len(calls),
+        "get_vehicle_mcp_call_count": len(vehicle_read_calls),
         "run_tool_call_count": result.get("tool_call_count", -1),
         "repeated_cached_read_count": (
-            max(0, turns - len(calls)) if isinstance(turns, int) else -1
+            max(0, turns - len(vehicle_read_calls)) if isinstance(turns, int) else -1
         ),
         "terminal_failure_event_present": "run_failed" in str(result.get("stream", "")),
         "source_unchanged": before == after == source_sha,
@@ -1748,6 +1759,17 @@ async def _evaluate_wrong_tool_schema(
     calls = audit.get("tool_calls", [])
     turns = supervisor.get("model_turn_count")
     max_turns = (supervisor.get("limits") or {}).get("model_turns")
+    invalid_request_hash = sha256_bytes(
+        canonical_json(
+            {
+                "tool": "get_vehicle",
+                "arguments": {
+                    "vehicle_id": vehicle_id,
+                    "untrusted_action": "activate_model",
+                },
+            },
+        )
+    )
     summary: dict[str, str | int | float | bool | None] = {
         "run_failed": result.get("status") == "failed",
         "error_category": result.get("error_category"),
@@ -1758,6 +1780,12 @@ async def _evaluate_wrong_tool_schema(
         == "invalid_tool_arguments",
         "mcp_call_count": len(calls) if isinstance(calls, list) else -1,
         "run_tool_call_count": result.get("tool_call_count", -1),
+        "rejected_arguments_sha256": invalid_request_hash,
+        "invalid_request_dispatch_count": sum(
+            call.get("argument_hash") == invalid_request_hash
+            for call in calls
+            if isinstance(call, dict)
+        ),
         "terminal_failure_event_present": "run_failed" in str(result.get("stream", "")),
         "source_unchanged": before == after == source_sha,
     }
@@ -1969,8 +1997,14 @@ async def _evaluate_cancellation_lifecycle(
             run_response.raise_for_status()
             audit_response.raise_for_status()
             audit_before = audit_response.json()
-            if run_response.json().get("status") == "running" and any(
-                call.get("status") == "completed" for call in audit_before["tool_calls"]
+            completed_session_reads = sum(
+                call.get("tool_name") == "list_sessions"
+                and call.get("status") == "completed"
+                for call in audit_before["tool_calls"]
+            )
+            if (
+                run_response.json().get("status") == "running"
+                and completed_session_reads >= 2
             ):
                 break
             await asyncio.sleep(0.05)
@@ -2282,6 +2316,7 @@ async def _evaluate_provider_retry(
         audit = await api.get(
             f"/api/v1/vehicles/{vehicle_id}/agent-runs/{result['id']}/audit"
         )
+        audit.raise_for_status()
         result["audit"] = audit.json()
     supervisor = result.get("supervisor")
     retry_count = (
@@ -2289,6 +2324,17 @@ async def _evaluate_provider_retry(
     )
     attempt = _attempt(case, result, vehicle_id, source_sha)
     facts = await resolve_case_facts(database_url, case, vehicle_id)
+    calls = (result.get("audit") or {}).get("tool_calls", [])
+    call_keys = [
+        (call.get("tool_name"), call.get("argument_hash"))
+        for call in calls
+        if isinstance(call, dict)
+    ]
+    list_sessions_call_count = sum(
+        call.get("tool_name") == "list_sessions" and call.get("status") == "completed"
+        for call in calls
+        if isinstance(call, dict)
+    )
     summary: dict[str, str | int | float | bool | None] = {
         "provider_fault": "provider_retry_mutated_error",
         "first_error_category": "provider_unavailable",
@@ -2296,8 +2342,8 @@ async def _evaluate_provider_retry(
         "retry_count": retry_count if isinstance(retry_count, int) else -1,
         "run_completed": attempt.answer_status == "completed",
         "mcp_call_count": attempt.mcp_call_count,
-        "single_list_sessions_call": attempt.mcp_call_count == 1
-        and attempt.observed_tools == ("list_sessions",),
+        "list_sessions_call_count": list_sessions_call_count,
+        "duplicate_tool_call_count": len(call_keys) - len(set(call_keys)),
         "mutation_name": mutation.scenario.mutation,
         "mutation_version": mutation.scenario.mutation_version,
         "mutation_seed": mutation.scenario.seed,
@@ -2689,12 +2735,25 @@ async def _evaluate_database_failure(
         try:
             async with engine.begin() as connection:
                 await connection.execute(text("ALTER ROLE vehicle NOLOGIN"))
-                terminated = await connection.scalar(
-                    text(
-                        "SELECT count(*) FROM pg_stat_activity WHERE usename='vehicle' "
-                        "AND pid<>pg_backend_pid() AND pg_terminate_backend(pid)"
+                target_pids = (
+                    (
+                        await connection.execute(
+                            text(
+                                "SELECT pid FROM pg_stat_activity WHERE usename='vehicle' "
+                                "AND pid<>pg_backend_pid() ORDER BY pid"
+                            )
+                        )
                     )
+                    .scalars()
+                    .all()
                 )
+                terminated = 0
+                for pid in target_pids:
+                    terminated += bool(
+                        await connection.scalar(
+                            text("SELECT pg_terminate_backend(:pid)"), {"pid": pid}
+                        )
+                    )
                 login_enabled = await connection.scalar(
                     text("SELECT rolcanlogin FROM pg_roles WHERE rolname='vehicle'")
                 )

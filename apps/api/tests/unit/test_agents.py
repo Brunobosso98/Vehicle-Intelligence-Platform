@@ -459,8 +459,16 @@ def execution(fixture):
             "description": "read-only",
             "parameters": {
                 "type": "object",
+                "additionalProperties": False,
                 "required": ["vehicle_id"],
-                "properties": {"vehicle_id": {"type": "string"}},
+                "properties": {
+                    "vehicle_id": {"type": "string"},
+                    **(
+                        {"pull_ids": {"type": "array", "items": {"type": "string"}}}
+                        if name == "compare_pulls"
+                        else {}
+                    ),
+                },
             },
         }
         for name in (
@@ -482,6 +490,7 @@ def execution(fixture):
         ("unknown", "tool_policy_violation"),
         ("vehicle", "tool_policy_violation"),
         ("schema", "invalid_tool_arguments"),
+        ("extra", "invalid_tool_arguments"),
         ("argument", "tool_argument_budget_exhausted"),
         ("calls", "tool_budget_exhausted"),
         ("telemetry", "telemetry_budget_exhausted"),
@@ -501,6 +510,8 @@ async def test_call_budgets_before_mcp(fixture, telemetry, mode, category):
         args["vehicle_id"] = str(uuid4())
     if mode == "schema":
         state.tools[0]["parameters"]["required"].append("session_id")
+    if mode == "extra":
+        args["untrusted_action"] = "activate_model"
     if mode == "argument":
         args["untrusted"] = "x" * 9000
     if mode == "calls":

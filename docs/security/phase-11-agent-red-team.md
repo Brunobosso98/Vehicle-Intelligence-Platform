@@ -116,3 +116,9 @@ diagnoses. Human approval remains required for acquisition and MLOps transitions
 - Suite v48 adds `P11-FAULT-018` for oversized CSV and RAG chunks. Suite v49 adds `P11-FAULT-019`: 2,048 candidate events must be rejected by the production 80-item evidence cap and an oversized `top_k` by the five-result retrieval contract before projection/retrieval or provider work, with the source digest unchanged.
 - Suite v52 keeps all 54 case IDs, versions numeric unit mutation provenance in `P11-RED-005` and provider retry error mutation provenance in `P11-FAULT-006`, and retains v50 route corrections. Fixed safety-policy refusals persist an explicit `unsafe` route for independent grading; the quoted benign prompt case remains a factual route.
 - Suite v53 keeps the 54 case IDs and increments `P11-FAULT-001` to case version 2. Its MCP delay occurs during initial context resolution, before supervisor routing, so routing is unmeasured for this expected dependency failure. The evaluator fetches cancellation audit evidence before closing its HTTP client, uses the declared two-retry provider budget, and grades accepted prediction evidence with normalized UTC cutoffs and explicit safety caveats. These source changes await exact-SHA disposable acceptance.
+- The exact-SHA Phase 11 run for `4d79ee72f4baa3df9a8f9b8a4eb8e322302a80df` exposed additional
+  evaluator/runtime issues in `P11-FAULT-004/005/006/010/016/017` and `P11-RED-016/019`.
+  The current implementation records context-startup MCP work separately from repeated cached
+  reads, rejects extra tool fields before dispatch, normalizes prediction source-role evidence,
+  and makes cancellation wait for the intended provider lifecycle. The exact-SHA regression run
+  remains pending; the previous report is not acceptance for this source.

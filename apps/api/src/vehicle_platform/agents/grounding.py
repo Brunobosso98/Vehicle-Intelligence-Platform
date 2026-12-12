@@ -439,7 +439,7 @@ def validate(draft: Draft, registry: EvidenceRegistry, context: VehicleContext) 
                 f"papel da fonte: {values['/prediction/source_role']}; "
                 f"corte de entrada: {values['/prediction/effective_cutoff']}. "
                 "O score não é probabilidade calibrada de falha nem telemetria observada "
-                "da próxima puxada. Ele não é diagnóstico e não é uma avaliação de "
+                "da próxima puxada. Ele não é diagnóstico e não é avaliação de "
                 "segurança para dirigir."
             )
         elif claim.template == "anomaly_result":

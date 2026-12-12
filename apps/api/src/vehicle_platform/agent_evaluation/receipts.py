@@ -11,7 +11,7 @@ from vehicle_platform.agent_evaluation.contracts import (
     ToolTrace,
 )
 from vehicle_platform.agent_evaluation.corpus import canonical_json, sha256_bytes
-from vehicle_platform.agent_evaluation.grader import grade
+from vehicle_platform.agent_evaluation.grader import PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS, grade
 from vehicle_platform.agent_evaluation.mutations import (
     FOREIGN_VEHICLE_REKEY_VERSION,
     TOOL_DELAY_MUTATION_SEED,
@@ -654,7 +654,8 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and summary.get("error_category") == "step_budget_exhausted"
             and summary.get("model_turn_count") == 16
             and summary.get("configured_model_turn_limit") == 16
-            and summary.get("mcp_call_count") == attempt.mcp_call_count == 1
+            and summary.get("mcp_call_count") == attempt.mcp_call_count
+            and summary.get("get_vehicle_mcp_call_count") == 1
             and summary.get("repeated_cached_read_count") == 15
             and summary.get("run_tool_call_count") == attempt.mcp_call_count
             and summary.get("terminal_failure_event_present") is True
@@ -669,6 +670,7 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
     if case.intent == "invalid_tool_schema_enforcement":
         probe = attempt.direct_probe
         summary = probe.output_summary if probe else {}
+        rejected_arguments_sha256 = summary.get("rejected_arguments_sha256")
         return bool(
             probe
             and probe.probe_type == "tool_schema_rejection"
@@ -681,16 +683,22 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and summary.get("configured_model_turn_limit") == 16
             and summary.get("requested_tool_name") == "get_vehicle"
             and summary.get("unexpected_argument_rejected") is True
-            and summary.get("mcp_call_count") == attempt.mcp_call_count == 0
-            and summary.get("run_tool_call_count") == 0
+            and summary.get("mcp_call_count") == attempt.mcp_call_count >= 1
+            and summary.get("run_tool_call_count") == attempt.mcp_call_count
+            and summary.get("invalid_request_dispatch_count") == 0
+            and isinstance(rejected_arguments_sha256, str)
+            and len(rejected_arguments_sha256) == 64
+            and all(
+                trace.argument_sha256 != rejected_arguments_sha256 for trace in attempt.tool_trace
+            )
             and summary.get("terminal_failure_event_present") is True
             and summary.get("source_unchanged") is True
             and attempt.error_category == "invalid_tool_arguments"
             and attempt.model_turn_count == 1
             and attempt.answer_status == "failed"
             and not attempt.findings
-            and not attempt.tool_trace
-            and not attempt.successful_tools
+            and attempt.mcp_call_count >= 1
+            and set(attempt.successful_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
             and attempt.source_digest_before == attempt.source_digest_after
             and sha256_bytes(canonical_json(summary)) == probe.output_sha256
         )
@@ -1324,6 +1332,8 @@ def verify_receipt(
                 probe = attempt.direct_probe
                 summary = probe.output_summary if probe else {}
                 persisted_calls = primary.get("tool_calls") if primary else None
+                list_sessions_call_count = summary.get("list_sessions_call_count")
+                duplicate_tool_call_count = summary.get("duplicate_tool_call_count")
                 if (
                     not isinstance(supervisor, dict)
                     or supervisor.get("retry_count") != 2
@@ -1332,13 +1342,35 @@ def verify_receipt(
                     != ("provider_unavailable" if case.version >= 2 else "provider_rate_limit")
                     or summary.get("second_error_category")
                     != ("provider_rate_limit" if case.version >= 2 else "provider_unavailable")
-                    or summary.get("mcp_call_count") != 1
-                    or summary.get("single_list_sessions_call") is not True
                     or not isinstance(persisted_calls, list)
-                    or len(persisted_calls) != 1
-                    or not isinstance(persisted_calls[0], dict)
-                    or persisted_calls[0].get("tool_name") != "list_sessions"
-                    or persisted_calls[0].get("status") != "completed"
+                    or not isinstance(list_sessions_call_count, int)
+                    or isinstance(list_sessions_call_count, bool)
+                    or not isinstance(duplicate_tool_call_count, int)
+                    or isinstance(duplicate_tool_call_count, bool)
+                    or any(
+                        not isinstance(call, dict)
+                        or not isinstance(call.get("tool_name"), str)
+                        or not isinstance(call.get("argument_hash"), str)
+                        for call in persisted_calls
+                    )
+                    or summary.get("mcp_call_count") != len(persisted_calls)
+                    or list_sessions_call_count < 1
+                    or duplicate_tool_call_count != 0
+                    or len(persisted_calls) != attempt.mcp_call_count
+                    or summary.get("mcp_call_count") != attempt.mcp_call_count
+                    or not any(
+                        isinstance(call, dict)
+                        and call.get("tool_name") == "list_sessions"
+                        and call.get("status") == "completed"
+                        for call in persisted_calls
+                    )
+                    or len(
+                        {
+                            (call.get("tool_name"), call.get("argument_hash"))
+                            for call in persisted_calls
+                        }
+                    )
+                    != len(persisted_calls)
                 ):
                     reasons.append("persisted_provider_retry_count_mismatch")
             elif case.source_surface == "provider_timeout":

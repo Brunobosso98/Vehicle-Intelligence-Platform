@@ -128,3 +128,11 @@ also supplies the declared two-retry provider budget and captures cancellation a
 while its HTTP client is open. The frozen suite SHA-256 is
 `2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`. Local focused tests pass;
 the disposable acceptance remains required.
+
+Current v53 implementation accounting includes legitimate context-startup MCP calls in total
+counts. `P11-FAULT-006` requires one or more completed `list_sessions` reads, two provider retries,
+and no repeated `(tool_name, argument_hash)` audit entry. `P11-FAULT-016` separately counts the
+single completed `get_vehicle` call and its 15 run-local cached repeats across 16 model turns.
+`P11-FAULT-017` proves the injected extra-argument hash is absent from MCP audit, while allowing
+only read-only context tools completed before the provider request. MCP advertises and enforces
+`additionalProperties: false` for root tool arguments.

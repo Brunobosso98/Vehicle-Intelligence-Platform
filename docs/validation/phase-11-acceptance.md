@@ -1086,3 +1086,20 @@ typing, contracts, docs, formatting, production build, deterministic Phase 0–5
 and cloud security. The Docker-backed Phase 11 acceptance and exact-SHA CI are still pending
 (`CI REQUIRED` for Docker). The independent holdout remains absent under ADR 0052; no holdout result
 or VERIFIED status is claimed.
+
+## Current correction checkpoint — 2026-12-12
+
+The next exact-SHA Phase 11 run, on `4d79ee72f4baa3df9a8f9b8a4eb8e322302a80df`, completed 50 of
+54 cases before an infrastructure failure at `P11-FAULT-010`: 42 passed, 7 failed assertions, 1
+was incomplete, and 4 were not run. The failed assertions identified mismatched prediction
+source-role/caveat text, retry and cache accounting that ignored context-startup calls, cancellation
+that stopped before the intended provider wait, unadvertised/unrejected extra MCP fields, incorrect
+request-boundary status grading, and termination of the acceptance DB connection. The current
+source addresses those findings; that report does not count as evidence for this revision. No paid
+provider calls occurred.
+
+The consolidated worktree passes `make verify-cloud`: 1,809 API tests (95.32% line / 90.07% branch
+coverage), 140 Web tests, lint, typing, contracts, docs, formatting, production build, deterministic
+Phase 0–5 checks, benchmarks and cloud security scans. Docker-backed acceptance is `CI REQUIRED`
+locally and awaits the final-SHA workflows. The independent holdout is absent under ADR 0052;
+Phase 11 remains **NOT VERIFIED**.

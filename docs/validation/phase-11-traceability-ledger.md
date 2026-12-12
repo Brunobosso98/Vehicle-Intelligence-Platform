@@ -375,3 +375,18 @@ formatting, production build, deterministic Phase 0–5 checks, benchmarks and c
 Docker acceptance and exact-SHA CI remain outstanding; the independently selected holdout is
 unavailable under ADR 0052. Requirement statuses remain provisional and no requirement is promoted
 to complete based on these source changes.
+
+## Current exact-SHA rerun checkpoint — 2026-12-12
+
+The Phase 11 report for `4d79ee72f4baa3df9a8f9b8a4eb8e322302a80df` ended as
+`INFRA_FAILURE`: 42 PASS, 7 ASSERTION_FAIL, 1 INCOMPLETE, and 4 cases not run; no paid provider
+calls occurred. The canonical full-validation job for that SHA passed through Phase 7B and was
+cancelled while running Phase 7C because the Phase 11 candidate had already failed. The latest
+source fixes the eight measured failure causes; no claim is made about their Docker behavior until
+the exact-SHA rerun completes.
+
+`make verify-cloud` now passes on the consolidated worktree: 1,809 API tests (95.32% line and
+90.07% branch coverage), 140 Web tests (91.96% line coverage), lint, typing, contracts, docs,
+formatting, production build, deterministic Phase 0–5 checks, benchmarks, Gitleaks, dependency
+audits and Trivy. Docker-backed acceptance is `CI REQUIRED` locally. The independent holdout is
+still absent under ADR 0052, so Phase 11 remains **NOT VERIFIED**.

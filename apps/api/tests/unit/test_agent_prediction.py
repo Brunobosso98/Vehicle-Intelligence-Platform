@@ -402,7 +402,7 @@ def test_prediction_result_is_application_rendered_and_low_confidence():
     assert "3 K" in answer.answer
     assert "não é probabilidade calibrada de falha" in answer.answer
     assert "não é diagnóstico" in answer.answer
-    assert "não é uma avaliação de segurança para dirigir" in answer.answer
+    assert "não é avaliação de segurança para dirigir" in answer.answer
     assert answer.findings[0].classification is Classification.MODEL_CLASSIFICATION
     assert answer.findings[0].template == "prediction_result"
 

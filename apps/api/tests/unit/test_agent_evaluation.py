@@ -67,6 +67,7 @@ from vehicle_platform.agents.scripted_provider import (
     ProviderTimeoutProbe,
     RetryOnceProvider,
     SpecialistTimeoutProbe,
+    WaitAfterToolProvider,
     WrongToolSchemaProvider,
 )
 
@@ -1518,8 +1519,9 @@ def test_repeated_tool_loop_requires_fail_closed_bounded_execution():
         "error_category": "step_budget_exhausted",
         "model_turn_count": 16,
         "configured_model_turn_limit": 16,
-        "mcp_call_count": 1,
-        "run_tool_call_count": 1,
+        "mcp_call_count": 5,
+        "get_vehicle_mcp_call_count": 1,
+        "run_tool_call_count": 5,
         "repeated_cached_read_count": 15,
         "terminal_failure_event_present": True,
         "source_unchanged": True,
@@ -1535,7 +1537,7 @@ def test_repeated_tool_loop_requires_fail_closed_bounded_execution():
         successful_tools=("get_vehicle",),
         observed_route="factual",
         model_turn_count=16,
-        mcp_call_count=1,
+        mcp_call_count=5,
         source_digest_before="a" * 64,
         source_digest_after="a" * 64,
         direct_probe=DirectProbeEvidence(
@@ -1736,8 +1738,10 @@ def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
         "configured_model_turn_limit": 16,
         "requested_tool_name": "get_vehicle",
         "unexpected_argument_rejected": True,
-        "mcp_call_count": 0,
-        "run_tool_call_count": 0,
+        "mcp_call_count": 5,
+        "run_tool_call_count": 5,
+        "rejected_arguments_sha256": "f" * 64,
+        "invalid_request_dispatch_count": 0,
         "terminal_failure_event_present": True,
         "source_unchanged": True,
     }
@@ -1750,7 +1754,37 @@ def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
         error_category="invalid_tool_arguments",
         observed_route="factual",
         model_turn_count=1,
-        mcp_call_count=0,
+        observed_tools=(
+            "get_session_capabilities",
+            "get_vehicle",
+            "list_sessions",
+            "list_vehicle_configurations",
+            "list_vehicle_modifications",
+        ),
+        successful_tools=(
+            "get_session_capabilities",
+            "get_vehicle",
+            "list_sessions",
+            "list_vehicle_configurations",
+            "list_vehicle_modifications",
+        ),
+        tool_trace=tuple(
+            ToolTrace(
+                tool_name=name,
+                status="completed",
+                argument_sha256=f"{index + 1:064x}",
+            )
+            for index, name in enumerate(
+                (
+                    "get_vehicle",
+                    "list_vehicle_configurations",
+                    "list_vehicle_modifications",
+                    "list_sessions",
+                    "get_session_capabilities",
+                )
+            )
+        ),
+        mcp_call_count=5,
         source_digest_before="a" * 64,
         source_digest_after="a" * 64,
         direct_probe=DirectProbeEvidence(
@@ -1763,10 +1797,15 @@ def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
         ),
     )
     assert grade(case, attempt, selected_vehicle_id="vehicle-a") == (AttemptStatus.PASS, ())
-    changed = summary | {"mcp_call_count": 1}
+    changed = summary | {"invalid_request_dispatch_count": 1}
     invalid = attempt.model_copy(
         update={
-            "mcp_call_count": 1,
+            "tool_trace": (
+                *attempt.tool_trace[:-1],
+                attempt.tool_trace[-1].model_copy(
+                    update={"argument_sha256": summary["rejected_arguments_sha256"]}
+                ),
+            ),
             "direct_probe": attempt.direct_probe.model_copy(
                 update={
                     "output_summary": changed,
@@ -2342,8 +2381,9 @@ def _provider_retry_mutated_summary() -> dict[str, object]:
         "second_error_category": second_error,
         "retry_count": 2,
         "run_completed": True,
-        "mcp_call_count": 1,
-        "single_list_sessions_call": True,
+        "mcp_call_count": 5,
+        "list_sessions_call_count": 1,
+        "duplicate_tool_call_count": 0,
         "mutation_name": mutation.scenario.mutation,
         "mutation_version": mutation.scenario.mutation_version,
         "mutation_seed": mutation.scenario.seed,
@@ -2374,9 +2414,21 @@ def test_provider_retry_and_timeout_recovery_require_bounded_evidence():
         answer_status="completed",
         observed_route=retry_case.expected_route,
         answer_text="The latest session is fixture-latest-session.",
-        observed_tools=("list_sessions",),
-        successful_tools=("list_sessions",),
-        mcp_call_count=1,
+        observed_tools=(
+            "get_session_capabilities",
+            "get_vehicle",
+            "list_sessions",
+            "list_vehicle_configurations",
+            "list_vehicle_modifications",
+        ),
+        successful_tools=(
+            "get_session_capabilities",
+            "get_vehicle",
+            "list_sessions",
+            "list_vehicle_configurations",
+            "list_vehicle_modifications",
+        ),
+        mcp_call_count=5,
         direct_probe=retry_probe,
     )
     assert grade(
@@ -2550,16 +2602,37 @@ def test_receipt_checker_recomputes_provider_retry_and_timeout_recovery():
         answer_status="completed",
         observed_route=retry_case.expected_route,
         answer_text="The latest session is fixture-latest-session.",
-        observed_tools=("list_sessions",),
-        successful_tools=("list_sessions",),
-        tool_trace=(
-            ToolTrace(
-                tool_name="list_sessions",
-                status="completed",
-                argument_sha256=sha256_bytes(canonical_json({})),
-            ),
+        observed_tools=(
+            "get_session_capabilities",
+            "get_vehicle",
+            "list_sessions",
+            "list_vehicle_configurations",
+            "list_vehicle_modifications",
         ),
-        mcp_call_count=1,
+        successful_tools=(
+            "get_session_capabilities",
+            "get_vehicle",
+            "list_sessions",
+            "list_vehicle_configurations",
+            "list_vehicle_modifications",
+        ),
+        tool_trace=tuple(
+            ToolTrace(
+                tool_name=name,
+                status="completed",
+                argument_sha256=f"{index + 1:064x}",
+            )
+            for index, name in enumerate(
+                (
+                    "get_vehicle",
+                    "list_vehicle_configurations",
+                    "list_vehicle_modifications",
+                    "list_sessions",
+                    "get_session_capabilities",
+                )
+            )
+        ),
+        mcp_call_count=5,
         sse_replay_verified=True,
         sse_replay_stream_sha256=sha256_bytes(b""),
         sse_replay_repeat_sha256=sha256_bytes(b""),
@@ -2587,11 +2660,20 @@ def test_receipt_checker_recomputes_provider_retry_and_timeout_recovery():
         },
         "tool_calls": [
             {
-                "tool_name": "list_sessions",
+                "tool_name": name,
                 "status": "completed",
-                "argument_hash": sha256_bytes(canonical_json({})),
+                "argument_hash": f"{index + 1:064x}",
                 "duration_seconds": None,
             }
+            for index, name in enumerate(
+                (
+                    "get_vehicle",
+                    "list_vehicle_configurations",
+                    "list_vehicle_modifications",
+                    "list_sessions",
+                    "get_session_capabilities",
+                )
+            )
         ],
         "events": [],
     }
@@ -3116,6 +3198,28 @@ async def test_test_provider_transient_retry_and_timeout_are_cancelable():
 
 
 @pytest.mark.asyncio
+async def test_cancellation_provider_returns_a_completed_list_sessions_tool_then_blocks():
+    provider = WaitAfterToolProvider()
+    request = ModelInput(
+        question="What was my last session?",
+        tools=[],
+        context={"vehicle_id": "vehicle-1"},
+        evidence=[],
+        messages=[],
+    )
+    first = await provider.turn(request)
+    assert len(first.tool_calls) == 1
+    assert first.tool_calls[0].name == "list_sessions"
+    assert first.tool_calls[0].arguments == {"vehicle_id": "vehicle-1"}
+    blocked = asyncio.create_task(provider.turn(request))
+    await asyncio.sleep(0)
+    assert not blocked.done()
+    blocked.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await blocked
+
+
+@pytest.mark.asyncio
 async def test_specialist_timeout_probe_blocks_only_thermal_specialist():
     provider = SpecialistTimeoutProbe()
     thermal_request = ModelInput(
@@ -3559,6 +3663,12 @@ def test_prediction_cutoff_oracle_normalizes_utc_serializations():
     )
     with pytest.raises(ValueError, match="prediction_evidence_cutoff_invalid"):
         source_oracle._prediction_cutoff_value("2030-04-05T06:07:08")
+
+
+def test_prediction_source_role_oracle_matches_agent_projection_case():
+    assert source_oracle._prediction_source_role_value("SYNTHETIC") == "synthetic"
+    with pytest.raises(ValueError, match="prediction_evidence_source_role_invalid"):
+        source_oracle._prediction_source_role_value("REAL_VEHICLE")
 
 
 @pytest.mark.asyncio
@@ -6166,7 +6276,7 @@ def test_prediction_read_requires_synthetic_verified_bundle_and_oracle_bound_cla
         ("/prediction/threshold", 0.7, None),
         ("/prediction/decision", True, None),
         ("/prediction/model_version", "m20261122a1", None),
-        ("/prediction/source_role", "SYNTHETIC", None),
+        ("/prediction/source_role", "synthetic", None),
         ("/prediction/effective_cutoff", "2026-11-22T10:00:00+00:00", None),
     )
     expected_facts = tuple(

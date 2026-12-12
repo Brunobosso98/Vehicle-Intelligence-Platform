@@ -260,3 +260,19 @@ the Docker-backed 54-case suite has not run on the repaired worktree. The prior 
 failure and cannot be combined with these local tests. No current-source latency, resource,
 reliability denominator or independent-holdout result is claimed. The holdout remains absent under
 ADR 0052; Phase 11 remains **NOT VERIFIED**.
+
+## Consolidated correction checkpoint — 2026-12-12
+
+The Phase 11 exact-SHA run on `4d79ee72f4baa3df9a8f9b8a4eb8e322302a80df` reported 42 PASS,
+7 ASSERTION_FAIL, 1 INCOMPLETE and 4 not run before an infrastructure failure at
+`P11-FAULT-010`. It made zero paid provider calls. The failed cases exposed prediction fact and
+caveat normalization, retry and cache accounting that conflated startup reads with repeated model
+calls, an early cancellation fixture exit, MCP extra-field enforcement, request-boundary status
+grading, and termination of the acceptance DB connection. The worktree has targeted fixes for all
+eight failed/incomplete cases; the next exact-SHA run is required to measure them.
+
+After these changes, `make verify-cloud` passes with 1,809 API tests (95.32% line / 90.07% branch
+coverage), 140 Web tests, lint, typing, contracts, documentation, formatting, production build,
+deterministic Phase 0–5 checks, benchmarks and cloud security. This verifies the local cloud gate
+only. Docker-backed Phase 11 and the independently selected holdout remain outstanding; the
+holdout is absent under ADR 0052 and Phase 11 remains **NOT VERIFIED**.

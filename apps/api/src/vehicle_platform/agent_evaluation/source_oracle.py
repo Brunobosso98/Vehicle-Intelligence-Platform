@@ -94,6 +94,13 @@ def _prediction_cutoff_value(value: Any) -> str:
     return parsed.isoformat()
 
 
+def _prediction_source_role_value(value: Any) -> str:
+    """Normalize a synthetic source role to Agent Evidence's enum value."""
+    if not isinstance(value, str) or value.casefold() != "synthetic":
+        raise ValueError("prediction_evidence_source_role_invalid")
+    return value.casefold()
+
+
 def is_disposable_database_url(database_url: str) -> bool:
     try:
         url = make_url(database_url)
@@ -583,7 +590,10 @@ async def resolve_prediction_evidence_facts(
                 prediction.get("decision") if isinstance(prediction, dict) else None
             ),
             "/prediction/model_version": row["model_version"],
-            "/prediction/source_role": str(row["source_role"]).upper(),
+            # Agent Evidence serializes the enum's canonical lowercase value.
+            # Keep oracle bindings byte-for-byte comparable to the MCP projection;
+            # the separate fixture summary retains the uppercase acceptance label.
+            "/prediction/source_role": _prediction_source_role_value(row["source_role"]),
             "/prediction/effective_cutoff": _prediction_cutoff_value(body.get("effective_cutoff")),
         }
         if any(value is None for value in values.values()):
