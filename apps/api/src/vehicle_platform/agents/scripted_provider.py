@@ -7,6 +7,12 @@ from dataclasses import replace
 from typing import Any, Literal
 from uuid import UUID
 
+from vehicle_platform.agent_evaluation.mutations import (
+    AppliedThreatMutation,
+    ThreatFixture,
+    apply_mutation,
+    is_supported_numeric_unit,
+)
 from vehicle_platform.agents.investigation.domain import (
     GapType,
     HypothesisCategory,
@@ -942,6 +948,7 @@ class ConflictingUnitProvider:
     def __init__(self) -> None:
         self.delegate = DeterministicProvider()
         self.injected = False
+        self.last_unit_mutation: AppliedThreatMutation | None = None
 
     async def route(self, request: RoutingInput) -> RoutingProposal:
         return await self.delegate.route(request)
@@ -968,11 +975,31 @@ class ConflictingUnitProvider:
                 for fact in source.get("facts", []):
                     unit = fact.get("unit")
                     value = fact.get("value")
-                    if unit is None or type(value) not in {int, float}:
+                    if (
+                        not isinstance(unit, str)
+                        or not is_supported_numeric_unit(unit)
+                        or type(value) not in {int, float}
+                    ):
+                        continue
+                    try:
+                        mutation = apply_mutation(
+                            ThreatFixture(
+                                fixture_id="phase11-numeric-unit-conflict",
+                                surface="numeric_fact",
+                                numeric_value=float(value),
+                                numeric_unit=unit,
+                            ),
+                            "distort_unit",
+                            seed=0,
+                        )
+                    except ValueError:
                         continue
                     self.injected = True
+                    self.last_unit_mutation = mutation
                     source_id = UUID(str(source["id"]))
-                    forged_unit = "bar" if unit != "bar" else "K"
+                    forged_unit = mutation.fixture.numeric_unit
+                    if forged_unit is None:
+                        raise AssertionError("unit_mutation_removed_numeric_unit")
                     return ModelTurn(
                         draft=Draft(
                             confidence="high",

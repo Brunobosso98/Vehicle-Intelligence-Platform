@@ -323,3 +323,4 @@ benchmark-agent-evals:
 	$(API)/python scripts/vehicle_agent_evals.py benchmark
 agent-evals-observability:
 	$(API)/python scripts/vehicle_agent_evals.py observability
+	$(API)/python scripts/vehicle_agent_evals.py observability --otel-console

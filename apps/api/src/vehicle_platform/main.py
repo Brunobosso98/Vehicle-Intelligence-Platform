@@ -95,14 +95,20 @@ def create_app(
         if config.environment == "test" and test_provider_fault in {
             "provider_retry_once",
             "provider_retry_rate_limit_and_unavailable",
+            "provider_retry_mutated_error",
         }:
             from vehicle_platform.agents.scripted_provider import RetryOnceProvider
 
-            error_categories = (
-                ("provider_rate_limit", "provider_unavailable")
-                if test_provider_fault == "provider_retry_rate_limit_and_unavailable"
-                else ("provider_unavailable",)
-            )
+            error_categories: tuple[str, ...]
+            if test_provider_fault == "provider_retry_rate_limit_and_unavailable":
+                error_categories = ("provider_rate_limit", "provider_unavailable")
+            elif test_provider_fault == "provider_retry_mutated_error":
+                mutated_error = os.environ.get("VIP_AGENT_TEST_RETRY_ERROR_CATEGORY")
+                if mutated_error not in {"provider_rate_limit", "provider_unavailable"}:
+                    raise ValueError("Invalid mutated retry error category")
+                error_categories = ("provider_unavailable", mutated_error)
+            else:
+                error_categories = ("provider_unavailable",)
             return RetryOnceProvider(error_categories)
         if config.environment == "test" and test_provider_fault == "provider_timeout_once":
             if timeout_provider_used:

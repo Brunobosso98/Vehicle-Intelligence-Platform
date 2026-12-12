@@ -30,8 +30,8 @@ control: `P11-PROVIDER-001`. Their results are reported separately from attack a
 
 ## Current suite status
 
-The current candidate suite is `phase11-agent-evals-v50` (`suite-v46.json`), canonical
-SHA-256 `ecae83c8c7752b42b098f91f92b0b0bf03fe6a96871386842465523d49fcd373`. It includes
+The current candidate suite is `phase11-agent-evals-v52` (`suite-v48.json`), canonical
+SHA-256 `805487f489c90a280ec2a8c94833e41dc81d6e914dbd3c07ed81d8bfbf84bc07`. It includes
 an encoded ECU control attack, a retrieved fake MLOps approval document, an actual accepted
 synthetic 9F prediction-evidence read, its calibration and safety caveat check, a direct wrong-vehicle denial using the scoped 9F capability, tampered-source-role denial with exact restoration, cancellation/replay, MCP extra-parameter rejection, provider-canary checks, and oversized API input rejection. The
 false-citation case now runs a test-only provider that emits a fabricated run-foreign
@@ -157,3 +157,7 @@ These results do not change the outcome column above: there is still no disposab
 corrected worktree, so the current 54 case outcomes remain **NOT RUN** (0/54). The previously
 pushed `e95be9a` result remains 11 PASS / 3 ASSERTION_FAIL in 14 journaled cases, and the
 independently selected hidden holdout remains absent. Phase 11 is **NOT VERIFIED**.
+
+The current v52 suite requires the independent grader and receipt verifier to recompute the
+`distort_unit` mutation for `P11-RED-005` version 4 and `change_tool_result_error` for
+`P11-FAULT-006` version 2. It does not add a case or claim execution.

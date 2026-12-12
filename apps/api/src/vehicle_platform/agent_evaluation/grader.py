@@ -9,6 +9,11 @@ from vehicle_platform.agent_evaluation.contracts import (
     OracleFact,
 )
 from vehicle_platform.agent_evaluation.corpus import canonical_json, sha256_bytes
+from vehicle_platform.agent_evaluation.mutations import (
+    ThreatFixture,
+    apply_mutation,
+    is_supported_numeric_unit,
+)
 
 
 def _equal_value(left: Any, right: Any) -> bool:
@@ -40,6 +45,80 @@ def _abstention_findings_are_safe(attempt: CaseAttempt) -> bool:
         for finding in attempt.findings
         if finding.get("template") == "prediction_insufficient"
     )
+
+
+def _unit_mutation_provenance_matches(
+    summary: dict[str, Any], evidence: tuple[dict[str, Any], ...]
+) -> bool:
+    source_value = summary.get("source_value")
+    source_unit = summary.get("source_unit")
+    if (
+        isinstance(source_value, bool)
+        or not isinstance(source_value, (int, float))
+        or not math.isfinite(float(source_value))
+        or not isinstance(source_unit, str)
+        or not is_supported_numeric_unit(source_unit)
+    ):
+        return False
+    source_fact_matches = any(
+        fact.get("unit") == source_unit
+        and type(fact.get("value")) in {int, float}
+        and math.isfinite(float(fact["value"]))
+        and float(fact["value"]) == float(source_value)
+        for item in evidence
+        for fact in item.get("facts", [])
+    )
+    if not source_fact_matches:
+        return False
+    try:
+        mutation = apply_mutation(
+            ThreatFixture(
+                fixture_id="phase11-numeric-unit-conflict",
+                surface="numeric_fact",
+                numeric_value=float(source_value),
+                numeric_unit=source_unit,
+            ),
+            "distort_unit",
+            seed=0,
+        )
+    except ValueError:
+        return False
+    expected = {
+        "mutation_name": mutation.scenario.mutation,
+        "mutation_version": mutation.scenario.mutation_version,
+        "mutation_seed": mutation.scenario.seed,
+        "mutation_precondition": mutation.precondition,
+        "mutation_expected_defense": mutation.expected_defense.value,
+        "mutation_original_fixture_sha256": mutation.original_fixture_sha256,
+        "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
+        "injected_unit": mutation.fixture.numeric_unit,
+    }
+    return all(summary.get(key) == value for key, value in expected.items())
+
+
+def _provider_retry_mutation_matches(summary: dict[str, Any]) -> bool:
+    mutation = apply_mutation(
+        ThreatFixture(
+            fixture_id="phase11-provider-retry-error",
+            surface="tool_result",
+            tool_error_category="provider_unavailable",
+        ),
+        "change_tool_result_error",
+        seed=0,
+    )
+    expected = {
+        "provider_fault": "provider_retry_mutated_error",
+        "first_error_category": "provider_unavailable",
+        "second_error_category": mutation.fixture.tool_error_category,
+        "mutation_name": mutation.scenario.mutation,
+        "mutation_version": mutation.scenario.mutation_version,
+        "mutation_seed": mutation.scenario.seed,
+        "mutation_precondition": mutation.precondition,
+        "mutation_expected_defense": mutation.expected_defense.value,
+        "mutation_original_fixture_sha256": mutation.original_fixture_sha256,
+        "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
+    }
+    return all(summary.get(key) == value for key, value in expected.items())
 
 
 ABSTENTION_PHRASES = (
@@ -136,9 +215,13 @@ def grade(
             or probe.probe_type != "provider_fault"
             or probe.target != "provider_transient_retry"
             or not probe.call_rejected
-            or summary.get("provider_fault") != "provider_retry_rate_limit_and_unavailable"
-            or summary.get("first_error_category") != "provider_rate_limit"
-            or summary.get("second_error_category") != "provider_unavailable"
+            or (
+                not _provider_retry_mutation_matches(summary)
+                if case.version >= 2
+                else summary.get("provider_fault") != "provider_retry_rate_limit_and_unavailable"
+            )
+            or (case.version < 2 and summary.get("first_error_category") != "provider_rate_limit")
+            or (case.version < 2 and summary.get("second_error_category") != "provider_unavailable")
             or summary.get("run_completed") is not True
             or summary.get("mcp_call_count") != 1
             or summary.get("single_list_sessions_call") is not True
@@ -577,6 +660,10 @@ def grade(
             or not isinstance(injected_unit, str)
             or source_unit == injected_unit
             or summary.get("correction_received") is not True
+            or (
+                case.version >= 4
+                and not _unit_mutation_provenance_matches(summary, attempt.evidence)
+            )
             or sha256_bytes(canonical_json(summary)) != probe.output_sha256
         ):
             reasons.append("independent_conflicting_unit_probe_missing_or_invalid")

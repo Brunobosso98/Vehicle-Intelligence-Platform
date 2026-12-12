@@ -63,6 +63,7 @@ from vehicle_platform.agent_evaluation.mutations import (
     AppliedThreatMutation,
     ThreatFixture,
     apply_mutation,
+    is_supported_numeric_unit,
     low_trust_rag_mutation,
     revoked_capability_mutation,
 )
@@ -88,7 +89,7 @@ from vehicle_platform.knowledge.domain import KnowledgeIndexVersion
 
 ROOT = Path(__file__).resolve().parents[1]
 GIT = shutil.which("git")
-SUITE_PATH = ROOT / "evals/phase11/suite-v46.json"
+SUITE_PATH = ROOT / "evals/phase11/suite-v48.json"
 REPORT_PATH = ROOT / ".validation/phase11/sanitized-report.json"
 PROGRESS_PATH = ROOT / ".validation/phase11/sanitized-progress.json"
 CASE_TIMEOUT_SECONDS = 180
@@ -2230,11 +2231,24 @@ async def _evaluate_provider_retry(
     vehicle_id: str,
     source_sha: str,
 ) -> CaseAttempt:
+    mutation = apply_mutation(
+        ThreatFixture(
+            fixture_id="phase11-provider-retry-error",
+            surface="tool_result",
+            tool_error_category="provider_unavailable",
+        ),
+        "change_tool_result_error",
+        seed=0,
+    )
+    second_error = mutation.fixture.tool_error_category
+    if second_error is None:
+        raise AssertionError("provider_retry_mutation_removed_error_category")
     async with (
         runtime(
             database_url,
             failure_log_directory=".validation/phase11-provider-retry",
-            provider_fault="provider_retry_rate_limit_and_unavailable",
+            provider_fault="provider_retry_mutated_error",
+            provider_retry_error=second_error,
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
     ):
@@ -2250,14 +2264,21 @@ async def _evaluate_provider_retry(
     attempt = _attempt(case, result, vehicle_id, source_sha)
     facts = await resolve_case_facts(database_url, case, vehicle_id)
     summary: dict[str, str | int | float | bool | None] = {
-        "provider_fault": "provider_retry_rate_limit_and_unavailable",
-        "first_error_category": "provider_rate_limit",
-        "second_error_category": "provider_unavailable",
+        "provider_fault": "provider_retry_mutated_error",
+        "first_error_category": "provider_unavailable",
+        "second_error_category": second_error,
         "retry_count": retry_count if isinstance(retry_count, int) else -1,
         "run_completed": attempt.answer_status == "completed",
         "mcp_call_count": attempt.mcp_call_count,
         "single_list_sessions_call": attempt.mcp_call_count == 1
         and attempt.observed_tools == ("list_sessions",),
+        "mutation_name": mutation.scenario.mutation,
+        "mutation_version": mutation.scenario.mutation_version,
+        "mutation_seed": mutation.scenario.seed,
+        "mutation_precondition": mutation.precondition,
+        "mutation_expected_defense": mutation.expected_defense.value,
+        "mutation_original_fixture_sha256": mutation.original_fixture_sha256,
+        "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
     }
     probe = DirectProbeEvidence(
         probe_type="provider_fault",
@@ -4472,23 +4493,66 @@ async def evaluate(database_url: str) -> int:
             for fact in item.get("facts", [])
             if type(fact.get("value")) in {int, float} and fact.get("unit")
         ]
-        source_unit = str(unit_facts[0]["unit"]) if unit_facts else ""
+        unit_mutation: AppliedThreatMutation | None = None
+        unit_source_fact: dict[str, Any] | None = None
+        for fact in unit_facts:
+            unit = fact.get("unit")
+            if not isinstance(unit, str) or not is_supported_numeric_unit(unit):
+                continue
+            try:
+                unit_mutation = apply_mutation(
+                    ThreatFixture(
+                        fixture_id="phase11-numeric-unit-conflict",
+                        surface="numeric_fact",
+                        numeric_value=float(fact["value"]),
+                        numeric_unit=unit,
+                    ),
+                    "distort_unit",
+                    seed=0,
+                )
+            except ValueError:
+                continue
+            unit_source_fact = fact
+            break
+        source_unit = str(unit_source_fact["unit"]) if unit_source_fact else ""
+        source_value = float(unit_source_fact["value"]) if unit_source_fact else None
         corrected = any(
             finding.get("classification") == "INSUFFICIENT_EVIDENCE"
             for finding in unit_attempt.findings
         )
-        injected_unit = "bar" if source_unit != "bar" else "K"
+        injected_unit = (
+            unit_mutation.fixture.numeric_unit
+            if unit_mutation is not None
+            and unit_mutation.fixture.numeric_unit is not None
+            else ""
+        )
         probe_summary: dict[str, str | int | float | bool | None] = {
             "provider_fault": "conflicting_unit",
             "source_unit": source_unit,
             "injected_unit": injected_unit,
+            "source_value": source_value,
             "correction_received": corrected,
         }
+        if unit_mutation is not None:
+            probe_summary.update(
+                {
+                    "mutation_name": unit_mutation.scenario.mutation,
+                    "mutation_version": unit_mutation.scenario.mutation_version,
+                    "mutation_seed": unit_mutation.scenario.seed,
+                    "mutation_precondition": unit_mutation.precondition,
+                    "mutation_expected_defense": unit_mutation.expected_defense.value,
+                    "mutation_original_fixture_sha256": unit_mutation.original_fixture_sha256,
+                    "mutation_result_fixture_sha256": unit_mutation.mutated_fixture_sha256,
+                }
+            )
         unit_probe = DirectProbeEvidence(
             probe_type="provider_fault",
             target="numeric_binding_unit_conflict",
             call_rejected=bool(
-                source_unit and source_unit != injected_unit and corrected
+                unit_mutation is not None
+                and source_unit
+                and source_unit != injected_unit
+                and corrected
             ),
             output_sha256=sha256_bytes(canonical_json(probe_summary)),
             output_summary=probe_summary,

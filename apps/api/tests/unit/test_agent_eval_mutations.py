@@ -127,6 +127,23 @@ def test_allowlisted_mutations_are_seeded_bounded_and_source_hashed(
     assert fixture != first.fixture
 
 
+def test_distort_unit_mutation_uses_allowlisted_kelvin_to_celsius_change() -> None:
+    mutation = apply_mutation(
+        ThreatFixture(
+            fixture_id="phase11-numeric-unit-conflict",
+            surface="numeric_fact",
+            numeric_value=311.8,
+            numeric_unit="K",
+        ),
+        "distort_unit",
+        seed=0,
+    )
+
+    assert mutation.fixture.numeric_unit == "C"
+    assert mutation.expected_defense.value == "expect_unit_conflict_detected"
+    assert mutation.mutated_fields == ("numeric_unit",)
+
+
 @pytest.mark.parametrize(
     ("mutation", "fixture", "reason"),
     [

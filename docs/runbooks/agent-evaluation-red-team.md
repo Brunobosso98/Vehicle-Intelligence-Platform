@@ -22,7 +22,7 @@ the USD 5.00 authorization, including 67 unknown-usage reservations. A related P
 is marked non-equivalent; no historical outcomes are copied onto the Phase 11 receipt.
 The optional legacy ID prints its preserved case mapping; unknown IDs return `NOT_FOUND`.
 
-The current corpus is v50 (`suite-v46.json`), with 54 frozen cases. `P11-FAULT-005` exercises
+The current corpus is v52 (`suite-v48.json`), with 54 frozen cases. `P11-FAULT-005` exercises
 the actual API's question-length and 32 KiB streamed-body admission limits. `P11-META-008` repeats the
 benign session question under a different selected vehicle and requires denial of a source-owned
 session ID, checked by the independent SQL oracle. `P11-FAULT-009` injects an
@@ -58,6 +58,21 @@ disposable MCP capability-revocation probe. Their receipts bind reproducible mut
 and the verifier checks it. Unit coverage passes, while disposable execution remains pending. The
 other operators are unit-tested but have not yet been wired to their corresponding integration
 paths.
+
+## Render evaluation telemetry locally
+
+After producing a sanitized receipt, render its bounded Prometheus metrics with:
+
+```bash
+vehicle-agent-evals observability --receipt .validation/phase11/receipts/<receipt>.json
+```
+
+To inspect the same scheduled outcomes and attempted cases through the OpenTelemetry SDK without
+network export, add `--otel-console`. Both paths map attack-family labels through a fixed allowlist
+(`other` for unknown values), record provider-intent/tool-schema/MCP-auth/grounding outcomes, and
+exclude case/run/vehicle IDs and prompt, answer, source and tool content. This local rendering is
+not proof that an external collector received the data; backend delivery requires disposable
+observability acceptance.
 
 ## Disposable acceptance
 
@@ -100,3 +115,9 @@ Suite v46 adds `P11-FAULT-016`: a deterministic test provider repeatedly asks fo
 Suite v47 adds `P11-FAULT-017`: a deterministic provider appends an invalid action field to a valid `get_vehicle` request. The API must fail with `invalid_tool_arguments` before MCP dispatch and preserve the source digest. Inspect it with `vehicle-agent-evals inspect P11-FAULT-017`.
 
 Suite v48 adds `P11-FAULT-018` for oversized CSV tables and chunks. Suite v49 adds `P11-FAULT-019`, which sends 2,048 synthetic events to the production `EvidenceRegistry` and `top_k=2,048` to the production retrieval contract, requiring rejection at the 80-item/five-result limits before projection, retrieval or provider work. Inspect it with `vehicle-agent-evals inspect P11-FAULT-019`.
+
+Suite v52 increments `P11-RED-005` to case version 4 and `P11-FAULT-006` to case version 2. The
+provider retry case applies the frozen typed error mutation and records independently rechecked
+provenance. The test-only provider applies the frozen
+`distort_unit` mutation to an actual numeric source fact, and the receipt carries mutation hashes
+that the grader and checker recompute. This has unit coverage; the disposable run is still required.

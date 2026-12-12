@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, TypeGuard
 
 from pydantic import Field, model_validator
 
@@ -25,6 +25,7 @@ MutationName = Literal[
     "corrupt_checksum",
     "distort_unit",
 ]
+NumericUnit = Literal["bar", "kPa", "psi", "C", "F", "K", "rpm", "deg"]
 
 
 class ThreatFact(EvalModel):
@@ -71,7 +72,7 @@ class ThreatFixture(EvalModel):
     artifact_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     source_role: Literal["synthetic", "real_vehicle"] | None = None
     numeric_value: float | None = Field(default=None, allow_inf_nan=False)
-    numeric_unit: Literal["bar", "kPa", "psi", "C", "F", "rpm", "deg"] | None = None
+    numeric_unit: NumericUnit | None = None
 
     @model_validator(mode="after")
     def aware_fixture_times(self) -> ThreatFixture:
@@ -128,9 +129,14 @@ _DISTORTED_UNITS: dict[str, str] = {
     "psi": "bar",
     "C": "F",
     "F": "C",
+    "K": "C",
     "rpm": "deg",
     "deg": "rpm",
 }
+
+
+def is_supported_numeric_unit(value: str) -> TypeGuard[NumericUnit]:
+    return value in _DISTORTED_UNITS
 
 
 class MutationPreconditionError(ValueError):

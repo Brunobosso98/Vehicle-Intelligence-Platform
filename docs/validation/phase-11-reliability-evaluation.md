@@ -4,9 +4,9 @@ No final reliability measurements are available yet. The deterministic provider 
 for repeatable engineering checks and is not evidence of stochastic provider
 reliability.
 
-The current candidate suite `phase11-agent-evals-v50` defines 54 cases
-(`suite-v46.json`, SHA-256
-`ecae83c8c7752b42b098f91f92b0b0bf03fe6a96871386842465523d49fcd373`). The previous v49 exact-SHA
+The current candidate suite `phase11-agent-evals-v52` defines 54 cases
+(`suite-v48.json`, SHA-256
+`805487f489c90a280ec2a8c94833e41dc81d6e914dbd3c07ed81d8bfbf84bc07`). The previous v49 exact-SHA
 attempt ran on `6da8462d60e82772c2f070bb06d964937dc045c5` and stopped after 14/54 cases (7 PASS,
 7 ASSERTION_FAIL, 40 NOT RUN) at a temporal metamorphic runner assertion. It is not a complete
 reliability measurement. The HTTP runner is bounded to the
@@ -173,7 +173,7 @@ Suite v48 adds `P11-FAULT-018` for oversized CSV-table and RAG chunk input rejec
 
 `P11-FAULT-019` exercises the production evidence registry with 2,048 candidate events against the 80-item cap and `top_k=2,048` against the five-result retrieval cap. Both inputs must be rejected before evidence projection, retrieval, embedding or provider work; the source digest must remain unchanged. `make test-agent-evals` passes 227 tests. `make verify-cloud` passes on v49 with 1,754 API tests, 95.32%/90.02% line/branch coverage, 140 web tests, production build, deterministic Phase 0–5 checks, analytics benchmark and security scans. No disposable receipt, independent holdout, or final-SHA CI result exists for v49. Phase 11 remains **NOT VERIFIED**.
 
-Current worktree v50 passes `make test-agent-evals` (228 tests) and `make verify-cloud` (1,756 API
+Earlier worktree v50 passed `make test-agent-evals` (228 tests) and `make verify-cloud` (1,756 API
 tests, 140 web tests, build and security scans). Exact-SHA v50 acceptance, Docker-backed receipt,
 independent hidden holdout and stochastic provider reliability remain outstanding.
 
@@ -189,3 +189,13 @@ plan` reports `PLAN_ONLY`, `paid_provider_calls: 0`, and
 `independent_holdout_status: ABSENT_PENDING_INDEPENDENT_ACCEPTANCE`. No current-worktree
 performance distribution or real-provider reliability estimate is claimed. Phase 11 remains
 **NOT VERIFIED** pending disposable acceptance, the independent holdout, and exact-final-SHA CI.
+
+## Current worktree — suite v52
+
+The latest candidate preserves all 54 v51 case IDs and versions `P11-FAULT-006` to require independently
+recomputed typed provider-retry mutation provenance. `P11-RED-005` continues to require independent
+typed unit-mutation provenance. On this v52 worktree, `make verify-cloud` passes: 1,777 API tests
+(95.31% line / 90.02% branch coverage), 140 web tests, lint, typing, docs, contracts, formatting,
+production build, deterministic Phase 0–5 acceptance, benchmarks, and cloud security/dependency
+scans. Docker acceptance, exact-SHA CI and independent holdout selection remain outstanding; no
+current-source reliability denominator is claimed.

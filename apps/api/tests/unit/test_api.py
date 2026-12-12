@@ -7,6 +7,7 @@ import pytest
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
+from vehicle_platform.agents.scripted_provider import RetryOnceProvider
 from vehicle_platform.core.config import Settings
 from vehicle_platform.infrastructure.database import DependencyUnavailable
 from vehicle_platform.main import create_app
@@ -20,6 +21,31 @@ class Probe:
     async def check(self) -> None:
         if self.failure:
             raise self.failure
+
+
+@pytest.mark.parametrize("retry_error", ["provider_rate_limit", "provider_unavailable"])
+def test_mutated_retry_provider_factory_uses_only_allowlisted_error_categories(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, retry_error: str
+) -> None:
+    monkeypatch.setenv("VIP_AGENT_TEST_PROVIDER_FAULT", "provider_retry_mutated_error")
+    monkeypatch.setenv("VIP_AGENT_TEST_RETRY_ERROR_CATEGORY", retry_error)
+    app = create_app(settings, Probe())
+
+    provider = app.state.agent_service.provider_factory()
+
+    assert isinstance(provider, RetryOnceProvider)
+    assert provider.error_categories == ("provider_unavailable", retry_error)
+
+
+def test_mutated_retry_provider_factory_rejects_unallowlisted_error(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VIP_AGENT_TEST_PROVIDER_FAULT", "provider_retry_mutated_error")
+    monkeypatch.setenv("VIP_AGENT_TEST_RETRY_ERROR_CATEGORY", "mcp_unavailable")
+    app = create_app(settings, Probe())
+
+    with pytest.raises(ValueError, match="Invalid mutated retry error category"):
+        app.state.agent_service.provider_factory()
 
 
 @pytest.mark.parametrize("failure,expected", [(None, 200), (DependencyUnavailable("secret"), 503)])

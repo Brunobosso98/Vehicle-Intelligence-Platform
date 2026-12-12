@@ -1,6 +1,6 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — v50 exact-SHA acceptance failed, and the current local security gate fails.**
+**Status: NOT VERIFIED — the latest pushed exact-SHA acceptance failed before the 54-case run; the local Alpine and telemetry fixes have not run in Docker/CI, and the independent holdout is absent.**
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
@@ -37,10 +37,12 @@ The separate CI integration image build hit HTTP 429 from Maven Central while do
 Kafka dependency. The canonical full-validation build completed the same image stage. Security,
 Phase 9G, Phase 9H and Phase 10 workflows passed on the attempted SHA.
 
-The current candidate preserves frozen suite v49 and adds suite v50 (`suite-v46.json`, 54 cases,
-SHA-256 `ecae83c8c7752b42b098f91f92b0b0bf03fe6a96871386842465523d49fcd373`). It records policy
-selected unsafe routing in the run report and corrects two route expectations. No exact-SHA result
-exists for v50 yet; it remains **NOT VERIFIED**.
+The previous v50 candidate (`suite-v46.json`, 54 cases, SHA-256
+`ecae83c8c7752b42b098f91f92b0b0bf03fe6a96871386842465523d49fcd373`) has the exact-SHA failures
+recorded below. The local worktree now carries v52 (`suite-v48.json`, 54 cases, SHA-256
+`805487f489c90a280ec2a8c94833e41dc81d6e914dbd3c07ed81d8bfbf84bc07`), which versions the
+unit-fidelity and provider-retry mutation-provenance oracles. It has no disposable execution or
+exact-SHA CI result and remains **NOT VERIFIED**.
 
 ## Historical evaluator checkpoint — v30
 
@@ -919,3 +921,35 @@ package page](https://pkgs.alpinelinux.org/package/v3.24/main/x86_64/libexpat) c
 The Docker images have not yet been rebuilt with this correction. The 54-case current-source
 disposable run and independent hidden holdout remain outstanding, so Phase 11 remains
 **NOT VERIFIED**.
+
+## Local observability checkpoint — 2026-12-11
+
+The working tree at local HEAD `b449b39f1aa3aae182b71646f141664094b6d20e` adds a shared fixed
+attack-family telemetry allowlist to both Prometheus and OpenTelemetry. Unknown labels map to
+`other`; the Prometheus output now includes provider-intent outcomes alongside tool-schema, MCP-auth
+and grounding controls. A CLI-level OpenTelemetry test also confirms that `NOT_RUN` rows contribute
+to the scheduled-case denominator but do not count as actual attempts.
+
+`make test-agent-evals` passes 240 tests. Strict mypy passes for the changed CLI and OTel adapter;
+Ruff, `make docs-check`, and `git diff --check` pass. Docker CLI is unavailable locally, so disposable
+API/MCP acceptance and container checks remain **CI REQUIRED**. These are local working-tree
+results; `make verify-cloud` has not been rerun on this telemetry revision, no exact-SHA CI has run
+on it, and no new push has been made. The 54-case run and independent holdout remain outstanding;
+Phase 11 is **NOT VERIFIED**.
+
+## Current mutation checkpoint — suite v52
+
+Suite v52 preserves the 54 v51 case IDs and increments `P11-RED-005` to version 4 and
+`P11-FAULT-006` to version 2. The actual
+test-only provider now applies the seeded typed `distort_unit` operator to a numeric source fact;
+the retry provider applies seeded `change_tool_result_error` to the declared transient failure. The
+runner records original/mutated fixture hashes and expected defenses; grader and receipt checker
+independently recompute both mutations. Kelvin-to-Celsius is an explicit bounded mutation.
+
+The exact frozen suite SHA-256 is
+`805487f489c90a280ec2a8c94833e41dc81d6e914dbd3c07ed81d8bfbf84bc07`. On this v52 worktree,
+`make verify-cloud` passes: 1,777 API tests (95.31% line / 90.02% branch coverage), 140 web tests,
+lint, typing, contracts, docs, formatting, production build, deterministic Phase 0–5 acceptance,
+benchmarks, and cloud security/dependency scans. Docker is unavailable here, so the 54-case
+disposable API/MCP acceptance and exact-SHA CI remain **CI REQUIRED**. The remote PR is unchanged,
+and the independent acceptance-selected holdout remains absent. Phase 11 remains **NOT VERIFIED**.

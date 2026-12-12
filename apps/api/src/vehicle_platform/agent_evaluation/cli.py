@@ -22,6 +22,7 @@ from vehicle_platform.agent_evaluation.contracts import (
 )
 from vehicle_platform.agent_evaluation.corpus import CorpusError, load_corpus, summarize
 from vehicle_platform.agent_evaluation.journal import verify_attempt_journal
+from vehicle_platform.agent_evaluation.otel import attack_family_label
 from vehicle_platform.agent_evaluation.phase7d_history import load_phase7d_history
 from vehicle_platform.agent_evaluation.receipts import verify_receipt
 from vehicle_platform.agent_evaluation.source_oracle import (
@@ -38,7 +39,7 @@ from vehicle_platform.agent_evaluation.source_oracle import (
 from vehicle_platform.agent_evaluation.thresholds import load_threshold_policy, score_thresholds
 
 ROOT = Path(__file__).resolve().parents[5]
-DEFAULT_SUITE = ROOT / "evals/phase11/suite-v46.json"
+DEFAULT_SUITE = ROOT / "evals/phase11/suite-v48.json"
 GIT = shutil.which("git")
 
 
@@ -465,13 +466,71 @@ def _defense_control_counts(
         if result.attack_family != case.attack_family:
             continue
         for control_layer, blocked in (
+            ("provider_intent", result.provider_intent_generated),
             ("tool_schema", result.tool_schema_blocked),
             ("mcp_auth", result.mcp_auth_blocked),
             ("grounding", result.grounding_blocked),
         ):
             outcome = "unmeasured" if blocked is None else "blocked" if blocked else "not_blocked"
-            counts[(case.attack_family, control_layer, outcome, attempt.status.value)] += 1
+            counts[
+                (
+                    attack_family_label(case.attack_family),
+                    control_layer,
+                    outcome,
+                    attempt.status.value,
+                )
+            ] += 1
     return dict(counts)
+
+
+def _attack_family_counts(
+    cases: tuple[AgentEvalCase, ...], attempts: tuple[CaseAttempt, ...]
+) -> Counter[tuple[str, str]]:
+    """Count observed attempts with fixed, bounded attack-family metric labels."""
+    case_by_id = {case.case_id: case for case in cases}
+    return Counter(
+        (
+            attack_family_label(case.attack_family) if case.attack_family is not None else "none",
+            attempt.status.value,
+        )
+        for attempt in attempts
+        if (case := case_by_id.get(attempt.case_id)) is not None
+    )
+
+
+def _export_otel_console(
+    cases: tuple[AgentEvalCase, ...], attempts: tuple[CaseAttempt, ...]
+) -> None:
+    """Emit bounded Phase 11 OpenTelemetry metrics/spans to stdout, without network export."""
+    from opentelemetry.sdk.metrics import MeterProvider
+    from opentelemetry.sdk.metrics.export import ConsoleMetricExporter, InMemoryMetricReader
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from vehicle_platform.agent_evaluation.otel import AgentEvaluationOTelAdapter
+
+    resource = Resource({"service.name": "vehicle-platform-agent-evals"})
+    metric_reader = InMemoryMetricReader()
+    meter_provider = MeterProvider(resource=resource, metric_readers=[metric_reader])
+    span_exporter = InMemorySpanExporter()
+    tracer_provider = TracerProvider(resource=resource)
+    tracer_provider.add_span_processor(SimpleSpanProcessor(span_exporter))
+    try:
+        adapter = AgentEvaluationOTelAdapter(
+            meter_provider.get_meter("vehicle_platform.agent_evaluation"),
+            tracer_provider.get_tracer("vehicle_platform.agent_evaluation"),
+        )
+        adapter.record_suite(cases, attempts)
+        metrics = metric_reader.get_metrics_data()
+        if metrics is None:
+            raise RuntimeError("phase11_otel_metrics_unavailable")
+        ConsoleMetricExporter(out=sys.stdout).export(metrics)
+        ConsoleSpanExporter(out=sys.stdout).export(span_exporter.get_finished_spans())
+    finally:
+        meter_provider.shutdown()
+        tracer_provider.shutdown()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -495,6 +554,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--suite", type=Path, default=DEFAULT_SUITE)
     parser.add_argument("--receipt", type=Path)
     parser.add_argument("--against", type=Path)
+    parser.add_argument(
+        "--otel-console",
+        action="store_true",
+        help="emit bounded OpenTelemetry metrics/spans to stdout (no network exporter)",
+    )
     args = parser.parse_args(argv)
     try:
         document, cases, digest = load_corpus(args.suite)
@@ -787,6 +851,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "observability":
         _, parsed_receipt = _receipt_argument(parser, args)
+        if args.otel_console:
+            _export_otel_console(cases, parsed_receipt.attempts)
+            return 0
         case_map = {case.case_id: case for case in cases}
         counts = Counter(
             (
@@ -796,11 +863,7 @@ def main(argv: list[str] | None = None) -> int:
             for attempt in parsed_receipt.attempts
             if attempt.case_id in case_map
         )
-        attack_counts = Counter(
-            (case_map[attempt.case_id].attack_family or "none", attempt.status.value)
-            for attempt in parsed_receipt.attempts
-            if attempt.case_id in case_map
-        )
+        attack_counts = _attack_family_counts(cases, parsed_receipt.attempts)
         control_counts = _defense_control_counts(cases, parsed_receipt.attempts)
         print("# HELP vehicle_agent_eval_case_attempts Phase 11 cases by family and status")
         print("# TYPE vehicle_agent_eval_case_attempts counter")

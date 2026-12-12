@@ -144,6 +144,7 @@ async def runtime(
     prediction_vehicle_id: str | None = None,
     mcp_disconnect_once: bool = False,
     provider_fault: str | None = None,
+    provider_retry_error: str | None = None,
     agent_max_concurrent_runs: int | None = None,
     model_timeout_seconds: float | None = None,
     specialist_timeout_seconds: float | None = None,
@@ -210,6 +211,7 @@ async def runtime(
             )
         env["VIP_AGENT_SPECIALIST_TIMEOUT"] = str(specialist_timeout_seconds)
     env.pop("VIP_AGENT_TEST_PROVIDER_FAULT", None)
+    env.pop("VIP_AGENT_TEST_RETRY_ERROR_CATEGORY", None)
     if provider_fault is not None:
         if provider_fault not in {
             "malformed_json",
@@ -219,6 +221,7 @@ async def runtime(
             "provider_canary",
             "provider_retry_once",
             "provider_retry_rate_limit_and_unavailable",
+            "provider_retry_mutated_error",
             "provider_timeout_once",
             "repeated_tool_loop",
             "wrong_tool_schema",
@@ -226,6 +229,16 @@ async def runtime(
         }:
             raise ValueError("Unsupported test provider fault")
         env["VIP_AGENT_TEST_PROVIDER_FAULT"] = provider_fault
+    if provider_retry_error is not None:
+        if (
+            provider_fault != "provider_retry_mutated_error"
+            or provider_retry_error
+            not in {"provider_rate_limit", "provider_unavailable"}
+        ):
+            raise ValueError("Unsupported mutated retry error category")
+        env["VIP_AGENT_TEST_RETRY_ERROR_CATEGORY"] = provider_retry_error
+    elif provider_fault == "provider_retry_mutated_error":
+        raise ValueError("Mutated retry provider requires an explicit error category")
     if provider_canary is not None:
         env["VIP_AGENT_TEST_SECRET_CANARY"] = provider_canary
     if prediction_token is not None and prediction_vehicle_id is not None:
