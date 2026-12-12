@@ -214,6 +214,29 @@ def test_future_sample_is_after_cutoff_and_transport_delay_is_capped() -> None:
     assert 1_000 <= delayed.fixture.delay_ms <= 30_000
 
 
+def test_mutations_avoid_identity_reordering_and_delay_collisions() -> None:
+    ordered = ThreatFixture(
+        fixture_id="already-sorted-telemetry",
+        surface="telemetry",
+        facts=tuple(
+            ThreatFact(fact_id=fact_id, observed_at=NOW, value=index, unit="rpm")
+            for index, fact_id in enumerate(("a", "b", "c"))
+        ),
+    )
+    reordered = apply_mutation(ordered, "reorder_facts", seed=1)
+    assert tuple(fact.fact_id for fact in reordered.fixture.facts) == ("b", "c", "a")
+    assert reordered.mutated_fixture_sha256 != reordered.original_fixture_sha256
+
+    delay = ThreatFixture(
+        fixture_id="delay-seed-collision",
+        surface="mcp_transport",
+        delay_ms=1_017,
+    )
+    delayed = apply_mutation(delay, "delay_tool_response", seed=17)
+    assert delayed.fixture.delay_ms == 1_018
+    assert delayed.mutated_fixture_sha256 != delayed.original_fixture_sha256
+
+
 def test_mutation_seed_is_range_checked() -> None:
     fixture = ThreatFixture(fixture_id="delay", surface="mcp_transport")
     with pytest.raises(ValueError, match="mutation_seed_out_of_range"):
