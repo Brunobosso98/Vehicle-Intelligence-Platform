@@ -944,7 +944,10 @@ Suite v52 preserves the 54 v51 case IDs and increments `P11-RED-005` to version 
 test-only provider now applies the seeded typed `distort_unit` operator to a numeric source fact;
 the retry provider applies seeded `change_tool_result_error` to the declared transient failure. The
 runner records original/mutated fixture hashes and expected defenses; grader and receipt checker
-independently recompute both mutations. Kelvin-to-Celsius is an explicit bounded mutation.
+independently recompute both mutations. Kelvin-to-Celsius is an explicit bounded mutation. The
+`P11-FAULT-012` 9E integrity case also applies the typed `corrupt_checksum` mutation to the actual
+disposable evidence bundle, restores the exact prior checksum in `finally`, and has the grader and
+receipt checker recompute its mutation provenance.
 
 The exact frozen suite SHA-256 is
 `805487f489c90a280ec2a8c94833e41dc81d6e914dbd3c07ed81d8bfbf84bc07`. On this v52 worktree,
@@ -954,10 +957,16 @@ benchmarks, and cloud security/dependency scans. Docker is unavailable here, so 
 disposable API/MCP acceptance and exact-SHA CI remain **CI REQUIRED**. The remote PR is unchanged,
 and the independent acceptance-selected holdout remains absent. Phase 11 remains **NOT VERIFIED**.
 
-## Local frozen candidate — `12aec91`
+The checksum mutation update passes `make test-agent-evals` (246 tests), strict mypy for the four
+agent-evaluation scripts and 201 API source modules, Ruff, and formatting. `make verify-cloud` has
+not been rerun after this narrow change; Docker-backed acceptance is still unavailable locally.
 
-The v52 source and telemetry changes are committed locally at
-`12aec91098b0a32b3b32073e7000d36816a82eb2`. The working tree is clean, and the branch is two
-commits ahead of PR #65's remote SHA `68a5cdd11bf242c3bc93105fcede2f15b176880a`. No exact-SHA CI
-or Docker-backed 54-case run exists for this candidate. PR #65 remains open, draft and unmerged.
-The independently selected holdout is still absent, so Phase 11 remains **NOT VERIFIED**.
+## Local source candidate — `7224370`
+
+The v52 source candidate, including typed 9E checksum-mutation provenance, is committed locally at
+`7224370f7023c7a355c62601b409ede96f7de8e7`. Its focused 246-test evaluator suite, strict typing,
+Ruff, formatting and documentation checks pass. The full `make verify-cloud` result above predates
+this narrow checksum-provenance change and has not been rerun. No exact-SHA CI or Docker-backed
+54-case run exists for this candidate. PR #65 remains open, draft and unmerged at remote SHA
+`68a5cdd11bf242c3bc93105fcede2f15b176880a`. The independently selected holdout remains absent, so
+Phase 11 is **NOT VERIFIED**.

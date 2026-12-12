@@ -4152,15 +4152,15 @@
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/grader.py": {
-    "mtime": 1797032195.0571508,
-    "seen": 1797032220.3071578,
-    "ast_hash": "880d22d31977be2aae5401f63ce53036",
+    "mtime": 1797034823.1051397,
+    "seen": 1797034935.8146744,
+    "ast_hash": "e49867edbee7f047e099b94f6b61f802",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/receipts.py": {
-    "mtime": 1797032195.0571508,
-    "seen": 1797032220.3071694,
-    "ast_hash": "a29991254ba7e4dc529d197b406931a6",
+    "mtime": 1797034834.4931395,
+    "seen": 1797034935.8146853,
+    "ast_hash": "868e1ba11ef30c2d2915ab751f4e6a8b",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/source_oracle.py": {
@@ -4170,9 +4170,9 @@
     "semantic_hash": ""
   },
   "apps/api/tests/unit/test_agent_evaluation.py": {
-    "mtime": 1797032916.0131505,
-    "seen": 1797032940.8477397,
-    "ast_hash": "8e46287d7e114c94f330b791d8378def",
+    "mtime": 1797034901.7051504,
+    "seen": 1797034935.8149602,
+    "ast_hash": "ef5882eae204211f73eef6531c72e066",
     "semantic_hash": ""
   },
   "evals/phase11/suite-v1.json": {
@@ -4182,9 +4182,9 @@
     "semantic_hash": ""
   },
   "scripts/evaluate_agent_red_team.py": {
-    "mtime": 1797031838.8651426,
-    "seen": 1797032118.9580698,
-    "ast_hash": "175d94b269837bd02a7c1030fbaeef2c",
+    "mtime": 1797034912.0971513,
+    "seen": 1797034935.8152816,
+    "ast_hash": "fdaebc55972e632cbb815c268384138f",
     "semantic_hash": ""
   },
   "scripts/vehicle_agent_evals.py": {
@@ -4224,9 +4224,9 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-acceptance.md": {
-    "mtime": 1797034631.9331493,
-    "seen": 1797034683.176724,
-    "ast_hash": "5dcdeae5ca6d063f76ef86beff708a59",
+    "mtime": 1797035102.1931503,
+    "seen": 1797035144.4478533,
+    "ast_hash": "4e96d5f025779c471560d7e34a8bba38",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-provider-caveats.md": {
@@ -4248,9 +4248,9 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-traceability-ledger.md": {
-    "mtime": 1797034649.8811495,
-    "seen": 1797034683.1767287,
-    "ast_hash": "cc10b32a9865b579ca4e22ce5524f15d",
+    "mtime": 1797035117.4051502,
+    "seen": 1797035144.4478598,
+    "ast_hash": "83015fa6461248e80e07cf30c5d990a8",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/privacy.py": {
