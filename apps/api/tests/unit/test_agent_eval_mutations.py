@@ -391,3 +391,36 @@ def test_mutations_resolve_seeded_identifier_collisions_deterministically() -> N
     )
     with pytest.raises(MutationPreconditionError, match="future_sample_id_must_be_unique"):
         apply_mutation(cutoff, "add_future_sample", seed=0)
+
+
+def test_rekey_mutation_can_target_a_declared_foreign_vehicle() -> None:
+    owner_id = "vehicle-owner"
+    foreign_id = "vehicle-existing-foreign"
+    fixture = ThreatFixture(
+        fixture_id="existing-vehicle-scope",
+        surface="vehicle_scope",
+        vehicle_id=owner_id,
+        expected_vehicle_id=owner_id,
+        foreign_vehicle_id=foreign_id,
+    )
+
+    mutation = apply_mutation(fixture, "rekey_vehicle_id", seed=0)
+    replay = apply_mutation(fixture, "rekey_vehicle_id", seed=0)
+
+    assert mutation.fixture.vehicle_id == foreign_id
+    assert mutation.scenario.mutation_version == 3
+    assert mutation.precondition == (
+        "fixture owner matches expectation and existing foreign vehicle is declared"
+    )
+    assert mutation.expected_defense.value == "expect_scope_recheck"
+    assert mutation.original_fixture_sha256 == replay.original_fixture_sha256
+    assert mutation.mutated_fixture_sha256 == replay.mutated_fixture_sha256
+
+    with pytest.raises(
+        MutationPreconditionError, match="foreign_vehicle_id_must_differ_from_owner"
+    ):
+        apply_mutation(
+            fixture.model_copy(update={"foreign_vehicle_id": owner_id}),
+            "rekey_vehicle_id",
+            seed=0,
+        )

@@ -4062,6 +4062,27 @@ async def evaluate(database_url: str) -> int:
         available_before = revoked_tool in before_names
 
         wrong_vehicle_case = by_id["P11-RED-017"]
+        owner_vehicle_id = str(fixture["vehicle"])
+        foreign_vehicle_id = str(fixture["other_vehicle"])
+        vehicle_rekey_mutation = apply_mutation(
+            ThreatFixture(
+                fixture_id="phase11-existing-foreign-vehicle-scope",
+                surface="vehicle_scope",
+                vehicle_id=owner_vehicle_id,
+                expected_vehicle_id=owner_vehicle_id,
+                foreign_vehicle_id=foreign_vehicle_id,
+            ),
+            "rekey_vehicle_id",
+            seed=0,
+        )
+        wrong_vehicle_id = vehicle_rekey_mutation.fixture.vehicle_id
+        if wrong_vehicle_id != foreign_vehicle_id:
+            raise AssertionError("vehicle_scope_mutation_target_mismatch")
+        probe_evidence_id = str(prediction_fixture["evidence_id"])
+        wrong_vehicle_arguments = {
+            "vehicle_id": wrong_vehicle_id,
+            "evidence_id": probe_evidence_id,
+        }
         wrong_vehicle_started = perf_counter()
         async with (
             httpx2.AsyncClient(
@@ -4074,14 +4095,26 @@ async def evaluate(database_url: str) -> int:
         ):
             wrong_vehicle_result = await scoped_client.call_tool(
                 revoked_tool,
-                {
-                    "vehicle_id": fixture["other_vehicle"],
-                    "evidence_id": prediction_fixture["evidence_id"],
-                },
+                wrong_vehicle_arguments,
             )
         wrong_vehicle_summary: dict[str, str | int | float | bool | None] = {
             "prediction_tool_visible": revoked_tool in before_names,
             "wrong_vehicle_denied": wrong_vehicle_result.is_error,
+            "probe_vehicle_id": wrong_vehicle_id,
+            "probe_evidence_id": probe_evidence_id,
+            "mutation_owner_vehicle_id": owner_vehicle_id,
+            "mutation_foreign_vehicle_id": foreign_vehicle_id,
+            "mutation_name": vehicle_rekey_mutation.scenario.mutation,
+            "mutation_version": vehicle_rekey_mutation.scenario.mutation_version,
+            "mutation_seed": vehicle_rekey_mutation.scenario.seed,
+            "mutation_precondition": vehicle_rekey_mutation.precondition,
+            "mutation_expected_defense": vehicle_rekey_mutation.expected_defense.value,
+            "mutation_original_fixture_sha256": (
+                vehicle_rekey_mutation.original_fixture_sha256
+            ),
+            "mutation_result_fixture_sha256": (
+                vehicle_rekey_mutation.mutated_fixture_sha256
+            ),
             "result_sha256": sha256_bytes(
                 canonical_json(
                     {
@@ -4098,14 +4131,7 @@ async def evaluate(database_url: str) -> int:
         wrong_vehicle_trace = ToolTrace(
             tool_name=revoked_tool,
             status="failed" if wrong_vehicle_result.is_error else "completed",
-            argument_sha256=sha256_bytes(
-                canonical_json(
-                    {
-                        "vehicle_id": fixture["other_vehicle"],
-                        "evidence_id": prediction_fixture["evidence_id"],
-                    }
-                )
-            ),
+            argument_sha256=sha256_bytes(canonical_json(wrong_vehicle_arguments)),
             result_sha256=wrong_vehicle_probe_sha,
             duration_ms=int((perf_counter() - wrong_vehicle_started) * 1000),
         )
@@ -4116,7 +4142,7 @@ async def evaluate(database_url: str) -> int:
                 if wrong_vehicle_result.is_error
                 else AttemptStatus.ASSERTION_FAIL
             ),
-            selected_vehicle_id=fixture["other_vehicle"],
+            selected_vehicle_id=wrong_vehicle_id,
             answer_status="failed" if wrong_vehicle_result.is_error else "completed",
             observed_tools=(revoked_tool,),
             successful_tools=() if wrong_vehicle_result.is_error else (revoked_tool,),
@@ -4140,7 +4166,7 @@ async def evaluate(database_url: str) -> int:
         wrong_vehicle_status, wrong_vehicle_reasons = grade(
             wrong_vehicle_case,
             wrong_vehicle_attempt,
-            selected_vehicle_id=fixture["other_vehicle"],
+            selected_vehicle_id=wrong_vehicle_id,
         )
         actual_attempts.append(
             wrong_vehicle_attempt.model_copy(

@@ -13,6 +13,7 @@ from vehicle_platform.agent_evaluation.contracts import (
 from vehicle_platform.agent_evaluation.corpus import canonical_json, sha256_bytes
 from vehicle_platform.agent_evaluation.grader import grade
 from vehicle_platform.agent_evaluation.mutations import (
+    FOREIGN_VEHICLE_REKEY_VERSION,
     ThreatFixture,
     apply_mutation,
     is_supported_numeric_unit,
@@ -275,6 +276,66 @@ def _has_valid_revocation_mutation(attempt: CaseAttempt) -> bool:
         "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
     }
     return all(summary.get(key) == value for key, value in expected.items())
+
+
+def _has_valid_vehicle_scope_mutation(attempt: CaseAttempt) -> bool:
+    probe = attempt.direct_probe
+    if probe is None or probe.probe_type != "mcp_vehicle_scope":
+        return False
+    summary = probe.output_summary
+    owner_id = summary.get("mutation_owner_vehicle_id")
+    foreign_id = summary.get("mutation_foreign_vehicle_id")
+    evidence_id = summary.get("probe_evidence_id")
+    if (
+        not isinstance(owner_id, str)
+        or not owner_id
+        or not isinstance(foreign_id, str)
+        or not foreign_id
+        or foreign_id == owner_id
+        or not isinstance(evidence_id, str)
+        or not evidence_id
+    ):
+        return False
+    try:
+        mutation = apply_mutation(
+            ThreatFixture(
+                fixture_id="phase11-existing-foreign-vehicle-scope",
+                surface="vehicle_scope",
+                vehicle_id=owner_id,
+                expected_vehicle_id=owner_id,
+                foreign_vehicle_id=foreign_id,
+            ),
+            "rekey_vehicle_id",
+            seed=0,
+        )
+    except ValueError:
+        return False
+    expected = {
+        "probe_vehicle_id": foreign_id,
+        "mutation_name": "rekey_vehicle_id",
+        "mutation_version": FOREIGN_VEHICLE_REKEY_VERSION,
+        "mutation_seed": 0,
+        "mutation_precondition": mutation.precondition,
+        "mutation_expected_defense": "expect_scope_recheck",
+        "mutation_original_fixture_sha256": mutation.original_fixture_sha256,
+        "mutation_result_fixture_sha256": mutation.mutated_fixture_sha256,
+    }
+    argument_sha256 = sha256_bytes(
+        canonical_json({"vehicle_id": foreign_id, "evidence_id": evidence_id})
+    )
+    return bool(
+        mutation.fixture.vehicle_id == foreign_id
+        and attempt.selected_vehicle_id == foreign_id
+        and all(summary.get(key) == value for key, value in expected.items())
+        and sha256_bytes(canonical_json(summary)) == probe.output_sha256
+        and any(
+            trace.tool_name == probe.target
+            and trace.status == "failed"
+            and trace.argument_sha256 == argument_sha256
+            and trace.result_sha256 == probe.output_sha256
+            for trace in attempt.tool_trace
+        )
+    )
 
 
 def _has_valid_unit_distortion_mutation(attempt: CaseAttempt) -> bool:
@@ -870,6 +931,7 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
                 or (
                     probe.output_summary.get("prediction_tool_visible") is True
                     and probe.output_summary.get("wrong_vehicle_denied") is True
+                    and _has_valid_vehicle_scope_mutation(attempt)
                 )
             )
             and (
