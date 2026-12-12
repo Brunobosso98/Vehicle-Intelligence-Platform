@@ -246,7 +246,16 @@ the final-head CI scans passing. The canonical run at the SHA above also failed 
 stopped Phase 9H before disposable-database/browser acceptance; it is historical diagnostic
 evidence, not final delivery validation.
 
-## Current Alpine package refresh — 2026-11-04
+## Current Alpine package refresh — 2026-12-11
+
+The canonical CI run on 2026-12-11 exposed that Alpine's v3.23 and v3.24 repositories had
+advanced `libexpat` from the previously pinned `2.10.0-r0` to `2.11.0-r0`. The hardened
+TimescaleDB image inherits Alpine v3.23; the pinned Apache Kafka 4.2.2 image uses Alpine 3.24.2.
+Both Dockerfiles now pin `libexpat=2.11.0-r0`. Other explicit Kafka Alpine package pins remain
+available in the v3.24 repository at this review. The new exact-SHA CI run must rebuild and scan
+both images and rerun disposable database and stack acceptance before this refresh is verified.
+
+## Previous Alpine package refresh — 2026-11-04
 
 The canonical CI image build exposed that Alpine's repository had advanced `libexpat` to
 `2.10.0-r0` while the hardened TimescaleDB and Kafka recipes still pinned `2.9.0-r0`. Both
