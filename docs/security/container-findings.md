@@ -1,5 +1,89 @@
 # Container scan findings and risk review
 
+## Exact-SHA scan follow-up — 2026-12-12
+
+The image reports from canonical run `48920236924` on
+`fe844ac1367e3aedd8be6ef8f0d9e50b3399904e` contain no CRITICAL findings. The policy
+failed before evaluating images because the exception file expired on 2026-12-05. A
+separate offline comparison of those reports with the policy's exact image, CVE and
+package matcher, ignoring expiry only to identify remediation work, found the following
+HIGH records with no matching exception:
+
+| Image                   | Unmatched records | Vulnerability IDs                                                                                    |
+| ----------------------- | ----------------: | ---------------------------------------------------------------------------------------------------- |
+| Kafka                   |                12 | CVE-2026-107494, CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, CVE-2026-124709, CVE-2026-140044 |
+| OpenTelemetry collector |                 2 | GHSA-vf52-ppm4-c35w                                                                                  |
+| Prometheus              |                 2 | CVE-2026-116591                                                                                      |
+| Tempo                   |                 3 | CVE-2026-116591, GHSA-vf52-ppm4-c35w                                                                 |
+| Grafana                 |                 9 | CVE-2026-107494, CVE-2026-116591, CVE-2026-124709, CVE-2026-137181, CVE-2026-140044                  |
+
+The API and web reports have 47 and 46 HIGH records respectively that match expired
+exceptions by image, CVE and package; those matches are **not accepted** while expired.
+The TimescaleDB local image report contains no HIGH or CRITICAL records. These counts
+describe that run's scanner database and images, not a current rescan. Remediation or
+fresh, individually reviewed risk decisions and a new image scan remain required.
+
+The local Kafka Dockerfile now pins Alpine 3.24 packages at the fixed versions listed
+in that report: BusyBox 1.37.0-r32, OpenSSL 3.5.10-r0 and SQLite 3.54.1-r0.
+The Alpine 3.24 x86_64 package index was checked on 2026-12-12. The rebuilt image,
+Kafka operation and a fresh scan remain CI REQUIRED because Docker is unavailable locally.
+
+The upstream [Tempo 3.1.2 release](https://github.com/grafana/tempo/releases/tag/v3.1.2)
+reports a fix for CVE-2026-116591. A Docker-independent Trivy remote image scan on
+2026-12-12 resolved `grafana/tempo:3.1.2` to
+`sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731` and
+reported two HIGH occurrences of GHSA-vf52-ppm4-c35w in the embedded collector
+configuration modules, with zero CRITICAL findings. This candidate is not a clean
+replacement and has not been tested against this project's observability stack.
+
+On 2026-12-12, Docker-independent Trivy scans of the Collector 0.165.0 core and
+contrib images found zero HIGH or CRITICAL records in the scanner database used locally.
+Both local Compose pins were updated to the scanned digests. Docker startup, telemetry
+integration and the canonical image security gate remain CI REQUIRED.
+
+Prometheus 3.17.0 was scanned remotely with Trivy on 2026-12-12 at digest
+`sha256:6f3b8b7ead4fb2d146b89503b5d244ee51dfa58316badee0fabbbca78c141438`;
+the report contained zero HIGH or CRITICAL records. The local Compose pin now uses
+that digest. Startup, configuration compatibility and canonical CI remain required.
+
+Remote Trivy scans on 2026-12-12 examined Grafana 12.4.17 and Grafana 13.4.0.
+The latter's Ubuntu variant resolved to
+`sha256:65d9af843625316b85b9cb89aad4c70f12db7238630a1cc7e66a20fc94205855` and
+reported four HIGH records: two libc records fixed by the image's apt upgrade and two
+embedded Tempo module findings. `infra/docker/observability/grafana.Dockerfile` pins this
+base, upgrades Ubuntu packages and asserts the fixed libc version. The candidate image has
+not been built or scanned locally because Docker is unavailable; its build and final-image
+scan remain CI REQUIRED.
+
+The exact run `48920237015` API/web reports were rechecked on 2026-12-12 against the
+11 remaining package-scoped API/Web exceptions. All 47 API and 46 Web HIGH records match
+the recorded image, CVE and package. The two OpenSSL exceptions were removed because the
+reports contained no matching records. The 11 residual risks were explicitly reviewed and
+expire again on 2026-12-19; the current code change does not add or enable the affected
+system-package paths. These are temporary risk acceptances, not remediations, and do not
+establish a pass for a rebuilt image.
+
+The Tempo 3.1.2 candidate has two package-scoped GHSA-vf52-ppm4-c35w occurrences in its OTLP
+configuration modules. The Grafana custom-image candidate retains the two embedded Tempo CVEs
+that cannot be removed by upgrading Ubuntu packages. Each residual finding has a separate
+image-specific exception expiring 2026-12-19. Collector 0.165.0 and Prometheus 3.17.0 remote
+scans contain no HIGH or CRITICAL records; Kafka package pins target the versions reported as
+fixed, but its rebuild and rescan remain CI REQUIRED. None of these source reviews passes the
+canonical security gate; only the exact-SHA image scan can do that.
+
+## Upstream base-image spot check — 2026-12-12
+
+Trivy 0.75.0 scanned the current remote Debian base tags without Docker. The Python base tag
+`ghcr.io/astral-sh/uv:python3.12-trixie-slim` resolved to
+`ghcr.io/astral-sh/uv@sha256:aaa014c13a1440b307ca45e18a8e70258f3045b48ca5f54ad29b90bd83446eb2`
+(Debian 13.8) and reported 56 HIGH / 0 CRITICAL records. The pinned Node base
+`node:24.19.0-trixie-slim` resolved to
+`node@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930bdfa482de99fcdfa3b3de`
+(Debian 13.6) and reported 102 HIGH / 4 CRITICAL records. These are upstream base-image scans,
+not scans of the final API/web images: their Dockerfiles upgrade Debian packages, and the web
+runtime removes npm/npx. They identify why a clean final-image rebuild and scan is still required;
+they do not establish the final image finding count. No risk exception is extended by this check.
+
 ## Latest completed Phase 10 exact-head scan — SHA c5114e0
 
 Security run [44988811008](https://github.com/Brunobosso98/Vehicle-Intelligence-Platform/actions/runs/44988811008)

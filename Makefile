@@ -70,6 +70,7 @@ build:
 	pnpm --filter @vehicle-platform/web build
 containers:
 	@set -e; for service in db broker migrate web; do docker compose build "$$service"; done
+	docker compose --profile observability build grafana
 security-cloud:
 	bash scripts/security-cloud.sh
 security:

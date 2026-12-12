@@ -6,7 +6,9 @@ import os
 import secrets
 import sys
 import tempfile
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 import httpx
 from agent_fixtures import domain_fingerprint, seed_agent
@@ -56,10 +58,10 @@ QUESTIONS = (
 )
 
 
-async def evaluate(url: str) -> dict:
+async def evaluate(url: str) -> dict[str, Any]:
     fixture = await seed_agent(url)
     unchanged = await domain_fingerprint(url)
-    app = create_app(Settings(database_url=url, environment="test"))
+    app = create_app(Settings(database_url=SecretStr(url), environment="test"))
     service = app.state.agent_service
     service.settings = AgentSettings(
         enabled=True,
@@ -69,7 +71,7 @@ async def evaluate(url: str) -> dict:
     service.provider_factory = DeterministicProvider
 
     @asynccontextmanager
-    async def connection():
+    async def connection() -> AsyncIterator[MCPClient]:
         with tempfile.TemporaryFile(mode="w+") as stderr:
             async with Client(
                 stdio_client(
@@ -95,7 +97,7 @@ async def evaluate(url: str) -> dict:
     ):
 
         @asynccontextmanager
-        async def shared_connection():
+        async def shared_connection() -> AsyncIterator[MCPClient]:
             yield shared_client
 
         service.client_factory = shared_connection
@@ -134,6 +136,27 @@ async def evaluate(url: str) -> dict:
                 assert answer["missing_evidence"] == ["signal_or_measurement"]
             calls = (await api.get(f"{path}/{run_id}/audit")).json()["tool_calls"]
             names = {c["tool_name"] for c in calls}
+            if "flash" in question:
+                assert not calls
+                assert not answer["context"]["modifications"]
+                assert "event: run_started" in streamed.text
+                assert "event: run_completed" in streamed.text
+                other = await api.get(
+                    f"/api/v1/vehicles/{fixture['other_vehicle']}/agent-runs/{run_id}"
+                )
+                assert other.status_code == 404
+                replay = await api.get(f"{path}/{run_id}/stream?after=1")
+                assert "event: run_started" not in replay.text
+                assert "event: run_completed" in replay.text
+                results.append(
+                    {
+                        "question": question,
+                        "tool_count": 0,
+                        "classifications": ["INSUFFICIENT_EVIDENCE"],
+                        "pass": True,
+                    }
+                )
+                continue
             assert not required_tool or required_tool in names, (
                 question,
                 names,

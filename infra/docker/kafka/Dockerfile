@@ -2,8 +2,12 @@ FROM docker.io/apache/kafka:4.2.2@sha256:1213eb3943d551e5ed1fca7a4e109001cee3577
 
 USER root
 RUN apk upgrade --no-cache libexpat brotli-libs zlib musl musl-utils libfontenc \
+      busybox busybox-binsh ssl_client libcrypto3 libssl3 openssl sqlite-libs \
  && apk add --no-cache 'libexpat=2.11.0-r0' 'brotli-libs=1.2.1-r0' 'zlib=1.4-r0' \
       'musl=1.2.6-r3' 'musl-utils=1.2.6-r3' 'libfontenc=1.1.10-r0' \
+      'busybox=1.37.0-r32' 'busybox-binsh=1.37.0-r32' 'ssl_client=1.37.0-r32' \
+      'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0' 'openssl=3.5.10-r0' \
+      'sqlite-libs=3.54.1-r0' \
  && wget https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.21.7/jackson-core-2.21.7.jar -O /tmp/jackson-core.jar \
  && wget https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.21.7/jackson-databind-2.21.7.jar -O /tmp/jackson-databind.jar \
  && wget https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/1.11.4/lz4-java-1.11.4.jar -O /tmp/lz4-java.jar \

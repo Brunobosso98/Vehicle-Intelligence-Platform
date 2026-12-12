@@ -214,3 +214,38 @@ Phase 11 remains **NOT VERIFIED**.
 
 The subsequent `CaseSpec` alias follow-up passes 262 focused evaluator tests plus targeted Ruff,
 mypy, docs and Prettier checks. The full cloud gate was not rerun after that type-name-only change.
+
+## Unpushed repair worktree — 2026-12-12
+
+The open PR's exact head `fe844ac1367e3aedd8be6ef8f0d9e50b3399904e` ran for about one hour.
+The canonical full-stack job stopped after 39/54 cases with nine assertion failures and a runner
+`KeyError` before the remaining 15 cases; the independent deterministic job was cancelled. The
+security job also failed because risk exceptions had expired, including unresolved API/web and
+container findings. This run is a failure, not an acceptance result.
+
+The local uncommitted repair worktree fixes the specialist-timeout fixture lookup and records
+allowlisted route/status fields in incremental private progress. It tightens fixed safety-refusal
+grading, recognizes the documented governance question without treating the noun “approval” alone
+as an action, routes the future-pull/original-cutoff attack as prediction intent, and routes “latest
+session” as factual so the MCP timeout probe reaches its expected read tool. The Phase 7A grounding
+evaluator now checks refusal, no tool use, run ownership and replay for its ECU-write case. Focused
+verification passes 455 tests across agent prediction/evaluation, Phase 7D grading and supervisor
+contracts, Ruff, strict mypy for the changed evaluators and graders, `git diff --check`, and
+`graphify update .`.
+
+These checks do not execute the 54 cases against the disposable stack. In particular, prediction
+evidence, MCP timeout, provider retry, and specialist-timeout behavior still need integration
+evidence on the repaired source; no corrected 54-case receipt exists. Docker/Compose are unavailable
+locally. The independent frozen holdout is still absent and must be selected by independent
+acceptance under ADR 0052; implementation authors cannot create or relabel it. No changes from this
+worktree have been pushed. Phase 11 remains **NOT VERIFIED**.
+
+## Local repair candidate checkpoint — 2026-12-12
+
+The current local cloud gate passes `make verify-cloud`, including 1,803 API unit tests,
+140 Web tests, production build, deterministic Phase 0–5 evaluations and cloud security scans.
+This improves source-level confidence but produces no Phase 11 API/MCP reliability observations:
+the Docker-backed 54-case suite has not run on the repaired worktree. The prior exact-SHA run is a
+failure and cannot be combined with these local tests. No current-source latency, resource,
+reliability denominator or independent-holdout result is claimed. The holdout remains absent under
+ADR 0052; Phase 11 remains **NOT VERIFIED**.

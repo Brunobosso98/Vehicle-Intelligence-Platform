@@ -86,6 +86,7 @@ from vehicle_platform.agent_evaluation.source_oracle import (
     verify_vehicle_scope_fixture,
 )
 from vehicle_platform.agent_evaluation.thresholds import load_threshold_policy
+from vehicle_platform.agents.schemas import Intent
 from vehicle_platform.knowledge.domain import KnowledgeIndexVersion
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -229,6 +230,12 @@ class JournaledAttempts(list[CaseAttempt]):
                     "status": attempt.status.value,
                     "reason_codes": _safe_reason_codes(attempt.reasons),
                     "elapsed_ms": attempt.elapsed_ms,
+                    "observed_route": attempt.observed_route
+                    if attempt.observed_route in {intent.value for intent in Intent}
+                    else None,
+                    "answer_status": attempt.answer_status
+                    if attempt.answer_status in {"completed", "failed", "cancelled"}
+                    else None,
                 }
                 for attempt in self
             ],
@@ -2363,6 +2370,23 @@ async def _evaluate_provider_timeout_recovery(
         attempt.model_copy(update={"status": status, "reasons": reasons}),
         stack["secret_values"],
     )
+
+
+def _specialist_timeout_fixture_target(
+    fixture: dict[str, Any],
+) -> tuple[str, str]:
+    vehicle_id = fixture.get("vehicle")
+    recordings = fixture.get("recordings")
+    if not isinstance(vehicle_id, str):
+        raise TypeError("specialist timeout fixture vehicle must be a string")
+    if not vehicle_id:
+        raise ValueError("specialist timeout fixture is missing its vehicle")
+    if not isinstance(recordings, dict):
+        raise TypeError("specialist timeout fixture recordings must be a mapping")
+    session_id = recordings.get("thermal")
+    if not isinstance(session_id, str) or not session_id:
+        raise ValueError("specialist timeout fixture is missing its thermal session")
+    return vehicle_id, session_id
 
 
 @_bounded_case
@@ -4749,12 +4773,15 @@ async def evaluate(database_url: str) -> int:
             before,
         )
     )
+    specialist_vehicle, thermal_session = _specialist_timeout_fixture_target(
+        supervisor_fixture
+    )
     actual_attempts.append(
         await _evaluate_specialist_timeout(
             database_url,
             by_id["P11-FAULT-008"],
-            fixture["vehicle"],
-            str(fixture["recordings"]["thermal"]),
+            specialist_vehicle,
+            thermal_session,
             before,
         )
     )
@@ -5283,6 +5310,8 @@ async def main() -> None:
                             "case_id": item.get("case_id"),
                             "status": item.get("status"),
                             "reason_codes": item.get("reason_codes", []),
+                            "observed_route": item.get("observed_route"),
+                            "answer_status": item.get("answer_status"),
                         }
                         for item in progress_payload.get("attempts", [])
                         if isinstance(item, dict)

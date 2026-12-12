@@ -78,6 +78,8 @@ def result_for(fixture, evidence, specialist=Specialist.THERMAL, proposed=None):
     "question,expected,intent",
     [
         ("What was my last session?", [], Intent.FACTUAL),
+        ("What did my latest session show?", [], Intent.FACTUAL),
+        ("What did my most recent session show?", [], Intent.FACTUAL),
         ("Did the last three pulls get slower?", [Specialist.PERFORMANCE], Intent.PERFORMANCE),
         ("Is heat soak increasing?", [Specialist.THERMAL], Intent.THERMAL),
         ("Did boost pressure change?", [Specialist.FUEL_AIR_BOOST], Intent.FUEL_AIR_BOOST),

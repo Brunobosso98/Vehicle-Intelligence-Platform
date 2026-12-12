@@ -223,7 +223,7 @@ services:
 
   otel-collector:
     profiles: ["observability"]
-    image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector:0.164.0@sha256:28b6d41ac51bff6b41ba5e8fe503569ffb9d6a1ea90f7a78419e86f34e44f750
+    image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector:0.165.0@sha256:34b24b740c3c88d3467740e8642a397c13898ef76d7295c5425164c482ed1b73
     command: ["--config=/etc/otel/config.yaml"]
     volumes:
       - type: bind
@@ -234,9 +234,10 @@ services:
           create_host_path: false
     ports: ["127.0.0.1:13133:13133", "127.0.0.1:4318:4318"]
     depends_on: ["tempo"]
+    networks: [default, observability_backend]
   prometheus:
     profiles: ["observability"]
-    image: quay.io/prometheus/prometheus:v3.15.1@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2
+    image: quay.io/prometheus/prometheus:v3.17.0@sha256:6f3b8b7ead4fb2d146b89503b5d244ee51dfa58316badee0fabbbca78c141438
     volumes:
       - type: bind
         source: ./infra/docker/observability/prometheus.yaml
@@ -253,8 +254,9 @@ services:
     ports: ["127.0.0.1:9090:9090"]
   tempo:
     profiles: ["observability"]
-    image: grafana/tempo:3.0.5@sha256:54bfbf8713813b5eb56e0ddf580553f48f9d55d7d8b15159159c91ecfdb5b949
+    image: grafana/tempo:3.1.2@sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731
     command: ["-config.file=/etc/tempo.yaml"]
+    networks: [observability_backend]
     volumes:
       - type: bind
         source: ./infra/docker/observability/tempo.yaml
@@ -266,7 +268,10 @@ services:
     ports: ["127.0.0.1:3200:3200"]
   grafana:
     profiles: ["observability"]
-    image: grafana/grafana:12.4.14@sha256:ae509d9ae8c1021ca32ec370a9ca975d40165eda9fccd1e1102d317ff8787cd7
+    image: vehicle-platform-grafana:local
+    build:
+      context: .
+      dockerfile: infra/docker/observability/grafana.Dockerfile
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
@@ -291,7 +296,10 @@ services:
         bind:
           create_host_path: false
     ports: ["127.0.0.1:3001:3000"]
+    networks: [default, observability_backend]
 networks:
+  observability_backend:
+    internal: true
   predictive_bff:
     internal: true
     ipam:

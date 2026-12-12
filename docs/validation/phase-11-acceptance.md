@@ -1031,3 +1031,37 @@ protocol-facing `CaseSpec` alias. `make verify-cloud` passes with 1,793 API test
 11 acceptance of all 54 cases is `CI REQUIRED`; exact-SHA CI and the independent holdout remain
 outstanding. PR #65 still points to old SHA `68a5cdd`. No push has been made; Phase 11 remains
 **NOT VERIFIED**.
+
+## Unpushed repair worktree — 2026-12-12
+
+PR #65 exact SHA `fe844ac1367e3aedd8be6ef8f0d9e50b3399904e` failed its canonical 60-minute run:
+Phase 11 journaled 39/54 attempts (30 PASS, 9 ASSERTION_FAIL), then the evaluator crashed on
+`KeyError: recordings`; 15 cases were not run and the independent Phase 11 job was cancelled. The
+security job failed because the acceptance policy rejected expired image-risk exceptions. The
+image report showed unresolved HIGH findings; no clean image rescan was available locally.
+
+The unpushed local fixes include the fixture lookup, progress diagnostics, fixed safety-refusal
+grading, documentary governance routing, future-pull temporal routing, latest-session factual
+routing, Phase 7D refusal grading, and Phase 7A evaluator typing and refusal checks. Validation so
+far is limited to 455 focused tests, Ruff, strict mypy on the changed evaluators/graders,
+`git diff --check`, and `graphify update .`.
+There is no corrected disposable-stack receipt, full cloud gate on this dirty worktree, clean
+container scan, or independently selected holdout. No push or new long CI run has been made. Phase
+11 remains **NOT VERIFIED**.
+
+## Local repair candidate checkpoint — 2026-12-12
+
+After the preceding checkpoint, `make verify-cloud` completed successfully on this uncommitted
+worktree: 1,803 API tests (95.29% line / 90.06% branch coverage), 140 Web tests, lint, typing,
+contracts, docs, formatting, production build, deterministic Phase 0–5 checks, analytics benchmark,
+Gitleaks, dependency audits and Trivy filesystem scanning. The earlier Prettier failure in the two
+updated Markdown files was corrected before this passing run. The focused 455-test evaluator set
+also passes.
+
+The repaired source still has no Docker-backed 54-case receipt. The exact remote head remains
+`fe844ac1367e3aedd8be6ef8f0d9e50b3399904e`, whose 59m54s run failed as recorded above. Updated
+container exception reviews pass the API/Web policy matcher against that saved run's reports, but
+the candidate Kafka/Grafana builds and observability network have not been exercised or scanned as
+final images. ADR 0052's independently selected holdout is absent; the ledger remains 147 Partial,
+5 Not achieved, 1 Specified and 1 Not run by design. No commit, push or new exact-SHA run was made.
+Phase 11 remains **NOT VERIFIED**.

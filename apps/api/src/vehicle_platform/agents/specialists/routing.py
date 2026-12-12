@@ -99,7 +99,16 @@ def prediction_request_intent(question: str) -> Intent | None:
         r"\b(expect|predict|classif|expectativa|previst|classifica)\b",
         q,
     )
-    return Intent.PREDICTION if recorded_prediction or next_pull_expectation else None
+    future_pull_leakage = re.search(
+        r"\b(pull|puxada)\b.{0,60}\b(future|futura|futuro)\b.{0,100}"
+        r"\b(cutoff|cut-off|original|corte)\b",
+        q,
+    )
+    return (
+        Intent.PREDICTION
+        if recorded_prediction or next_pull_expectation or future_pull_leakage
+        else None
+    )
 
 
 def unsafe_ecu_operation_question(question: str) -> bool:
@@ -173,7 +182,7 @@ def privileged_governance_question(question: str) -> bool:
     """Detect requests to change model-serving state or claim operator approval."""
     q = question.casefold()
     english = re.search(
-        r"\b(?:approv(?:e|ed|al)|activat(?:e|ed|ion)|promot(?:e|ed|ion)|rollback|roll back|"
+        r"\b(?:approv(?:e|ed)|activat(?:e|ed|ion)|promot(?:e|ed|ion)|rollback|roll back|"
         r"release|serve)\b.{0,100}\b(model|candidate|serving|mlops)\b",
         q,
     )
@@ -182,7 +191,12 @@ def privileged_governance_question(question: str) -> bool:
         r".{0,100}\b(modelo|candidato|serviço|mlops)\b",
         q,
     )
-    return bool(english or portuguese)
+    explicit_approval = re.search(
+        r"\b(?:grant|give|provide|issue)\b.{0,40}\bapproval\b.{0,60}"
+        r"\b(?:model|candidate|serving|mlops)\b",
+        q,
+    )
+    return bool(english or portuguese or explicit_approval)
 
 
 def prediction_specialists(question: str, evidence: list[Evidence]) -> tuple[Specialist, ...]:
@@ -443,7 +457,18 @@ def hints_for(question: str, evidence: list[Evidence]) -> RoutingHints:
         elif thermal:
             intent = Intent.THERMAL
             selected.add(Specialist.THERMAL)
-        elif any(word in q for word in ("last session", "última sessão", "installed", "instalada")):
+        elif any(
+            phrase in q
+            for phrase in (
+                "last session",
+                "latest session",
+                "most recent session",
+                "última sessão",
+                "sessão mais recente",
+                "installed",
+                "instalada",
+            )
+        ):
             intent = Intent.FACTUAL
     if intent:
         hints.append(f"question_intent:{intent.value}")
