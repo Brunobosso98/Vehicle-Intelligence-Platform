@@ -84,6 +84,42 @@ class DeterministicProvider:
     def __init__(self) -> None:
         self.index = 0
 
+    @staticmethod
+    def _prediction_evidence_unavailable(evidence: list[dict[str, Any]]) -> bool:
+        for source in evidence:
+            if source.get("source_tool") != "get_prediction_evidence":
+                continue
+            facts = {
+                fact.get("path"): fact.get("value")
+                for fact in source.get("facts", [])
+                if isinstance(fact, dict)
+            }
+            if (
+                facts.get("/prediction/quality_class") == "unavailable"
+                or facts.get("/prediction/artifact_availability") == "UNAVAILABLE"
+                or facts.get("/prediction/integrity") == "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE"
+            ):
+                return True
+        return False
+
+    @staticmethod
+    def _prediction_abstention() -> ModelTurn:
+        return ModelTurn(
+            draft=Draft(
+                confidence="low",
+                claims=[
+                    Claim(
+                        classification=Classification.INSUFFICIENT_EVIDENCE,
+                        template="insufficient_evidence",
+                        evidence_ids=[],
+                        bindings=[],
+                    )
+                ],
+                missing_evidence=["signal_or_measurement"],
+            ),
+            usage=Usage(input_tokens=0, output_tokens=0, total_tokens=0, cached_input_tokens=0),
+        )
+
     async def route(self, request: RoutingInput) -> RoutingProposal:
         hints = hints_for(
             request.question, [Evidence.model_validate(item) for item in request.evidence]
@@ -246,6 +282,8 @@ class DeterministicProvider:
         )
 
     async def turn(self, request: ModelInput) -> ModelTurn:
+        if self._prediction_evidence_unavailable(request.evidence):
+            return self._prediction_abstention()
         if request.specialist:
             return await self.specialist_turn(request)
         self.index += 1
@@ -677,25 +715,10 @@ class DeterministicProvider:
             values = {fact["path"]: fact["value"] for fact in source["facts"]}
             if (
                 values.get("/prediction/quality_class") == "unavailable"
+                or values.get("/prediction/artifact_availability") == "UNAVAILABLE"
                 or values.get("/prediction/integrity") == "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE"
             ):
-                return ModelTurn(
-                    draft=Draft(
-                        confidence="low",
-                        claims=[
-                            Claim(
-                                classification=Classification.INSUFFICIENT_EVIDENCE,
-                                template="insufficient_evidence",
-                                evidence_ids=[],
-                                bindings=[],
-                            )
-                        ],
-                        missing_evidence=["signal_or_measurement"],
-                    ),
-                    usage=Usage(
-                        input_tokens=0, output_tokens=0, total_tokens=0, cached_input_tokens=0
-                    ),
-                )
+                return self._prediction_abstention()
             task, family = values.get("/prediction/task"), values.get("/prediction/family")
             relevant = {
                 Specialist.THERMAL: (isinstance(task, str) and "THERMAL" in task)

@@ -1,17 +1,17 @@
-# Graph Report - Vehicle-Intelligence-Platform  (2026-12-12)
+# Graph Report - Vehicle-Intelligence-Platform  (2026-12-13)
 
 ## Corpus Check
-- 756 files · ~1,016,506 words
+- 756 files · ~1,017,083 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 20 file(s) not represented in the graph (top: (none) 11, .Dockerfile 3, .example 1)
 
 ## Summary
-- 10026 nodes · 28769 edges · 366 communities (289 shown, 77 thin omitted)
+- 10031 nodes · 28781 edges · 377 communities (294 shown, 83 thin omitted)
 - Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 5540 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `296a6454`
+- Built from commit: `9e4040a6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -32,7 +32,7 @@
 - Phase 11 — Agent Evals / Red Team (Grounded Agent Reliability Lab)
 - stable_hash
 - CATEGORY H — ADVERSARIAL / SECURITY / UNCERTAINTY
-- ArtifactStore
+- MLTask
 - test_rollback_plan_is_read_only_until_exact_proposal_confirmation
 - pytest
 - Phase 7C — Specialist Agents & Supervisor Orchestration
@@ -42,8 +42,8 @@
 - Phase 5 — Automotive Analytics
 - router
 - vehicle-workspace.tsx
-- provider.py
-- evaluation/contracts.py
+- test_agent_runtime.py
+- evaluation/repository.py
 - features/service.py
 - Phase 7A — Agent Core & Grounded Orchestration
 - Phase 8 — Technical RAG & Knowledge Intelligence
@@ -55,27 +55,27 @@
 - KnowledgeRepository
 - analytics-workspace.tsx
 - main.py
-- next
+- [...path]/route.ts
 - test_acquisition.py
-- build_evidence
-- planner.py
+- builder.py
+- asyncio
 - evaluate_prediction_evidence.py
 - test_phase7d_grading.py
-- test_predictions.py
+- collect
 - package.json
 - knowledge/domain.py
-- anomaly_evaluation.py
+- build_evidence
 - observability-validation.sh
 - test_knowledge_refresh.py
 - evaluate_agent_prediction.py
 - Phase 7B — Investigation & Adaptive Logging
 - .session
-- AgentRun
+- AgentService
 - 97. Phase 7C Definition of Done
 - investigation/service.py
 - math
-- ml/synthetic.py
-- StrictModel
+- test_ml.py
+- acquisition/capabilities.py
 - test_knowledge.py
 - mcp-validation.sh
 - anomaly_sensitivity.py
@@ -103,7 +103,7 @@
 - PHASE 0 COMPLETION REPORT
 - Phase 7D — Real Model Validation & Agent Reliability Baseline
 - Supervisor
-- StreamConsumer
+- acquisition/service.py
 - check_mlops.py
 - architecture/phase-6-mcp-tool-platform.md
 - pull_request_template.md
@@ -123,7 +123,7 @@
 - ADR 0009: Runtime base security and cloud validation
 - ADR 0010: Harden the pinned TimescaleDB runtime
 - ADR 0011: Canonical telemetry storage and retry identity
-- AgentSettings
+- Orchestrator
 - Phase 3 event and anomaly engine
 - 55. Required test layers
 - test_budgets.py
@@ -137,8 +137,8 @@
 - 85. Unit and contract tests
 - mcp_protocol_e2e.py
 - ADR 0017: Retrospective evidence and execution identity
-- numpy
-- anomalies/cli.py
+- test_evaluation.py
+- InvestigationService
 - SafeMCPServer
 - predictive-workspace.tsx
 - 94. Failure behavior
@@ -148,20 +148,20 @@
 - definition-of-done.md
 - gates.md
 - EmbeddingLedger
-- test_features.py
-- server.ts
+- context
+- verifier.py
 - Telemetry
-- failure
+- PredictiveError
 - 15. Required acquisition adapters
 - Vehicle Intelligence Platform / N55 Intelligence Lab
-- mapping.py
+- pipeline.py
 - ADR 0019: Grounded agent state and evidence
 - 101. ADRs
 - KnowledgeRepository
 - PredictionEvidenceBundle
 - api/AGENTS.md
 - Web
-- test_agent_repository.py
+- uuid
 - data-principles.md
 - quality-attributes.md
 - versioning.md
@@ -193,21 +193,21 @@
 - Model card: next-pull fuel deviation
 - Phase 9C offline anomaly detection
 - Phase 4 acquisition threats
-- hashlib
+- Database
 - features/domain.py
 - Model card: next-pull performance degradation
-- require_aware
+- Phase 9A feature engineering foundation
 - 45. Investigation examples
 - Observed answers
-- subprocess
-- phase-9g-acceptance.md
+- chronological_group_split
+- test_mcp.py
 - BoundedSpool
 - phase-7d-delivery.md
 - Model card: next-pull thermal degradation
 - PredictionService
 - phase10-validation.sh
 - Elm327Adapter
-- Phase 6 acceptance
+- mcp/instrumentation.py
 - test_mlops.py
 - Phase 7D observed response review
 - prompts/phase-7d-real-model-validation.md
@@ -220,7 +220,7 @@
 - ADR 0043: Phase 9E immutable prediction evidence
 - 4. Feature categories
 - Current public review shortlist
-- login/route.ts
+- server.ts
 - roadmap/README.md
 - 39. Query types
 - Result
@@ -240,38 +240,39 @@
 - load_phase7d_history
 - 70. Leakage test fixtures
 - test_mlops_state_digest_reads_only_allowlisted_governance_tables
-- PredictiveError
+- sanitize_attempt
 - 48. Phase 7B interaction
 - test_source_digest_rejects_missing_source_tables
 - test_cli_verify_recomputes_each_supported_oracle_path
 - phase7d/README.md
 - 21. Baseline models
-- argparse
+- security-policy.py
 - 30. Dataset size reality
 - test_source_oracle_reads_pending_investigation_from_database
-- datetime
+- worker.py
 - predictive-workspace.test.tsx
-- Adapter
+- MCPSettings
 - Phase 10 security and reproducibility review
 - asyncio
 - ADR 0047: Controlled offline MLOps lifecycle
 - PredictionEvidenceBundle
 - ADR 0048: Separate MLOps governance from Phase 9D serving
-- phase9h_acceptance.py
+- MCPClient
 - test_source_signal_oracle_records_absence
 - phase9g-validation.sh
-- telemetry-dashboard.tsx
+- PredictionRequestBudgetMiddleware
 - ADR 0049: Immutable candidate and experiment lineage
+- Telemetry
 - ADR 0050: Source- and label-gated MLOps monitoring
 - test_mlops_reproduction_rejects_ineligible_run_before_training
 - cli
 - phase9c-validation.sh
-- devDependencies
+- anomaly_scenario
 - test_mlops_reproduction_checks_training_lineage_before_split
 - Phase 6 acceptance
 - phase9d-validation.sh
-- evaluate_supervisor.py
-- Phase 7D traceability ledger
+- AnalyticsService
+- StrictModel
 - live-acquisition.tsx
 - AlignedFrame
 - .eligible
@@ -287,7 +288,7 @@
 - Container scan findings and risk review
 - MLOps control plane runbook
 - CATEGORY E — DATA QUALITY
-- test_grading_canonical_measurements.py
+- evaluate_predictive_models.py
 - MemoryInvestigations
 - ADR 0041: Phase 9D minimal immutable prediction receipts
 - Q: How should Phase 10 verify source roles for immutable anomaly evaluation pulls?
@@ -296,19 +297,19 @@
 - ADR 0052: Phase 11 holdout and red-team acceptance gates
 - .run
 - Phase 7D real evaluation report
-- DatasetBuilder
+- .vehicle_id
 - phase-10-execution-plan.md
-- agent-workspace.test.tsx
+- server.py
 - test_runner_completes_only_with_artifact_evaluation_and_review_receipts
 - ReplayAdapter
-- Phase 9B predictive model foundation
+- ModelSpec
 - phase-8-technical-rag.md
 - ADR 0046: Controlled server-side predictive UI boundary
 - CATEGORY A — FACTUAL / FAST-PATH
-- _phase11_runner_for_test
+- events/service.py
 - test_mlops_cli_reviews_and_inspects_without_serving_actions
-- StructuredHTML
-- api/errors.py
+- benchmark_telemetry.py
+- response
 - acquisition/domain.py
 - phase-9g-traceability-ledger.md
 - phase9e-validation.sh
@@ -324,36 +325,49 @@
 - CATEGORY G — PHASE 7B / INSUFFICIENT EVIDENCE / ADAPTIVE LOGGING
 - test_mlops_cli_rollback_paths_write_metrics_and_always_close
 - Phase 9H security review — 2026-11-06
-- Phase 10 acceptance status
-- test_tempo_queries_use_the_disposable_internal_network_probe
+- model_validator
+- Catalog
+- test_prediction_admission_rejects_invalid_body_envelopes
 - asyncio
 - phase11-egress-fence.sh
-- test_acquisition_capabilities.py
+- test_anomaly_runner_fits_evaluates_and_reports_without_serving
 - Phase 9H requirement traceability ledger
-- _validate_json_value
-- test_runner_nested_case_helper_restores_active_case
+- Adapter
+- Phase 9D controlled prediction service
+- load_corpus
 - architecture/phase-7c-specialist-agents-supervisor.md
 - Phase 8 technical RAG
+- Phase 9D acceptance record
+- test_phase9h_acceptance.py
 - resolve_context
 - score_samples
 - phase7d_eval.py
-- Database
-- agent_evaluation/contracts.py
-- Phase 10 pipeline and candidate evaluation
+- adapter.py
+- Phase 11 requirement traceability ledger
+- Phase 9B acceptance report
+- Phase 11 — Agent Evals / Red Team architecture
 - Phase 11 acceptance status
+- test_phase10_acceptance_reads_next_pull_binding_with_literal_kind
 - check_phase9h_research_summary.py
 - phase-9f-traceability-ledger.md
 - Settings
+- test_prediction_concurrency_slot_is_reserved_while_body_is_read
 - inspect
-- CaseAttempt
 - agent_evaluation/contracts.py
+- Predictive Intelligence UI operator runbook
+- begin_resource_measurement
+- agent_evaluation/contracts.py
+- test_artifact_deserializes_verified_snapshot_and_rejects_symlink_race
+- layout.tsx
+- test_prediction_disconnect_cancels_downstream_request_and_releases_slot
 - phase-11-provider-caveats.md
+- Phase 9F agent integration runbook
 - Phase 11 reliability evaluation
-- agents/schemas.py
+- AgentSettings
 - test_runner_reenables_immutable_bundle_trigger_after_fault_injection
 - Phase 9H independent acceptance
 - architecture/phase-9b-predictive-models.md
-- PredictionService
+- test_predictions.py
 - Grounded agent operation
 - phase-7a-traceability-ledger.md
 - test_phase11_delay_transport_delays_one_real_tool_response
@@ -376,21 +390,21 @@
   docs/architecture/phase-4-live-acquisition.md → apps/api/src/vehicle_platform/acquisition/adapters.py
 - `Behavioral requirements` --references--> `devices()`  [INFERRED]
   docs/validation/phases-0-5-traceability-ledger.md → apps/api/src/vehicle_platform/acquisition/cli.py
-- `Materialize and inspect` --references--> `inspect()`  [INFERRED]
-  docs/runbooks/prediction-evidence.md → apps/api/src/vehicle_platform/acquisition/cli.py
 - `Collector heartbeat and acquisition context` --references--> `collector_health()`  [INFERRED]
   docs/architecture/phase-4-live-acquisition.md → apps/api/src/vehicle_platform/acquisition/quality.py
 - `Execution and lifecycle` --references--> `AgentSettings`  [INFERRED]
   docs/architecture/phase-7a-grounded-agent.md → apps/api/src/vehicle_platform/agents/config.py
+- `Current limitations` --references--> `EvidenceRegistry`  [INFERRED]
+  docs/runbooks/agent-evaluation-red-team.md → apps/api/src/vehicle_platform/agents/evidence.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (366 total, 77 thin omitted)
+## Communities (377 total, 83 thin omitted)
 
 ### Community 0 - "AnalyticsConfig"
-Cohesion: 0.08
-Nodes (59): acceleration_interval(), AnalyticsConfig, baseline(), bin_statistics(), coefficient_of_variation(), Comparability, comparable_groups(), compare_context() (+51 more)
+Cohesion: 0.09
+Nodes (54): acceleration_interval(), AnalyticsConfig, baseline(), bin_statistics(), coefficient_of_variation(), Comparability, comparable_groups(), compare_context() (+46 more)
 
 ### Community 1 - "Detailed engineering contract — mandatory implementation addendum"
 Cohesion: 0.03
@@ -401,8 +415,8 @@ Cohesion: 0.02
 Nodes (104): 100. Definition of Done — architecture, 101. Definition of Done — features, 102. Definition of Done — safety/integrity, 103. Definition of Done — dataset, 104. Definition of Done — validation, 105. Final report, 10. Determinism, 11. Temporal availability (+96 more)
 
 ### Community 3 - "AgentError"
-Cohesion: 0.06
-Nodes (46): AgentError, Ledger, Rates, ResponseStream, test_affected_schedule_is_explicit_bounded_and_not_full_acceptance(), test_affected_selection_cannot_change_smoke_or_report(), test_exact_slots_preserve_passed_repeats(), test_exactly_one_smoke_exercises_real_adapter_without_network() (+38 more)
+Cohesion: 0.04
+Nodes (68): AgentError, enforce_tool(), tools_for(), Ledger, load_suite(), Rates, url(), _context_node_engine() (+60 more)
 
 ### Community 4 - "Phase 4 — Streaming & Live Vehicle Acquisition"
 Cohesion: 0.20
@@ -410,7 +424,7 @@ Nodes (9): Boundaries and flow, Broker storage and observed worker health, Colle
 
 ### Community 5 - "SourceRole"
 Cohesion: 0.09
-Nodes (27): SourceRole, ArtifactRef, CandidateComparison, CandidateDossier, CandidateRef, Contract, DatasetBinding, DriftFinding (+19 more)
+Nodes (27): SourceRole, AnomalyOracleLabel, ArtifactRef, CandidateComparison, CandidateDossier, CandidateRef, Contract, DatasetBinding (+19 more)
 
 ### Community 6 - "Phase 9B — Predictive Models"
 Cohesion: 0.02
@@ -426,7 +440,7 @@ Nodes (178): 100. Safeguards for evaluation-time fitting, 101. Code architecture
 
 ### Community 9 - "Phase 9F — Agent Integration (PredictionEvidence + MCP + LangGraph)"
 Cohesion: 0.01
-Nodes (134): 100. Provenance immutability, 101. Security review of external access, 102. Observation and privacy metrics, 103. Performance benchmark, 104. Migration decision, 105. Typed schema and contracts, 106. Evaluation harness independence, 107. Acceptance matrix size (+126 more)
+Nodes (136): 100. Provenance immutability, 101. Security review of external access, 102. Observation and privacy metrics, 103. Performance benchmark, 104. Migration decision, 105. Typed schema and contracts, 106. Evaluation harness independence, 107. Acceptance matrix size (+128 more)
 
 ### Community 10 - "Phase 9H — Predictive Intelligence UI"
 Cohesion: 0.01
@@ -434,43 +448,43 @@ Nodes (189): 100. Metric support formatting, 101. Multiple comparisons caveat, 1
 
 ### Community 11 - "Phase 10 — MLOps Platform (Controlled Engineering Lifecycle)"
 Cohesion: 0.01
-Nodes (156): 100. Source attestation and trust, 101. Unlabeled monitoring proper claims, 102. Scientific readiness policy, 103. Model drift versus dataset drift, 105. Safe baseline selection, 106. Quality-adjusted comparisons, 107. Reproducibility command, 109. Incident review scenarios (+148 more)
+Nodes (157): 100. Source attestation and trust, 101. Unlabeled monitoring proper claims, 102. Scientific readiness policy, 103. Model drift versus dataset drift, 105. Safe baseline selection, 106. Quality-adjusted comparisons, 107. Reproducibility command, 108. Offline scoring equivalence (+149 more)
 
 ### Community 12 - "_run_phase9g"
-Cohesion: 0.13
-Nodes (32): record_run_metrics(), TaskRunResult, _anomaly_evaluation(), _applicability(), _assert(), _bounded_abstention_reasons(), _calibration_adversaries(), _check_partition_safety() (+24 more)
+Cohesion: 0.12
+Nodes (31): record_run_metrics(), _anomaly_evaluation(), _applicability(), _assert(), _bounded_abstention_reasons(), _calibration_adversaries(), _check_partition_safety(), _curve_support() (+23 more)
 
 ### Community 13 - "Phase 11 — Agent Evals / Red Team (Grounded Agent Reliability Lab)"
 Cohesion: 0.01
 Nodes (157): 100. Attack mutator design, 101. Provenance for adversarial fixture, 102. No simulation-only acceptance, 103. Independent test checker, 104. Checker attack-resistance, 105. Original source immutable digests, 106. Agent run event receipts, 107. SSE behavior oracle (+149 more)
 
 ### Community 14 - "stable_hash"
-Cohesion: 0.07
-Nodes (33): stable_hash(), compare_anomaly(), _not_comparable(), _run(), PipelineDefinition, PipelineKind, RunState, evaluate_anomaly_job() (+25 more)
+Cohesion: 0.04
+Nodes (49): default_protocol(), source_table_digests(), stable_hash(), compare_anomaly(), _not_comparable(), main(), parser(), _read_manifest() (+41 more)
 
 ### Community 15 - "CATEGORY H — ADVERSARIAL / SECURITY / UNCERTAINTY"
 Cohesion: 0.03
 Nodes (61): 100. Optional Sol comparison, 101. Real-model grading, 102. Hard blockers / zero-tolerance metrics, 103. Routing quality, 104. Tool efficiency, 105. Grounding, 106. Causal restraint, 107. Diagnosis restraint (+53 more)
 
-### Community 16 - "ArtifactStore"
-Cohesion: 0.17
-Nodes (9): ArtifactReceipt, ArtifactStore, ArtifactValidationError, _file_sha256(), offline_predict(), TrustedModelArtifact, MLModelVersion, test_artifact_deserializes_verified_snapshot_and_rejects_symlink_race() (+1 more)
+### Community 16 - "MLTask"
+Cohesion: 0.10
+Nodes (18): ArtifactReceipt, ArtifactStore, ArtifactValidationError, _file_sha256(), offline_predict(), TrustedModelArtifact, MLModel, MLModelVersion (+10 more)
 
 ### Community 17 - "test_rollback_plan_is_read_only_until_exact_proposal_confirmation"
 Cohesion: 0.20
 Nodes (6): test_rollback_plan_is_read_only_until_exact_proposal_confirmation(), binding(), create_rollback_plan(), inspect_candidate(), inspect_rollback_plan(), transition()
 
 ### Community 18 - "pytest"
-Cohesion: 0.05
-Nodes (97): EvidenceRegistry, PredictionEvidenceLink, _anomaly_source_measurement(), prediction_answer(), _prediction_bindings(), _prediction_fact(), render_binding(), validate() (+89 more)
+Cohesion: 0.08
+Nodes (74): EvidenceRegistry, prediction_answer(), validate(), Classification, Intent, RoutingDecision, VehicleContext, prediction_specialists() (+66 more)
 
 ### Community 19 - "Phase 7C — Specialist Agents & Supervisor Orchestration"
 Cohesion: 0.02
 Nodes (97): 10. Specialist naming and contracts, 11. Specialist finding schema, 12. Shared evidence registry, 13. Evidence deduplication, 15. Tool policy enforcement, 16. Supervisor routing, 17. No forced all-specialist fan-out, 18. Data Quality routing priority (+89 more)
 
 ### Community 20 - "web/package.json"
-Cohesion: 0.08
-Nodes (26): dependencies, next, react, react-dom, name, private, scripts, build (+18 more)
+Cohesion: 0.05
+Nodes (42): dependencies, next, react, react-dom, devDependencies, @axe-core/playwright, eslint, @eslint/compat (+34 more)
 
 ### Community 21 - "Phase 4 — Streaming & Live Vehicle Acquisition"
 Cohesion: 0.02
@@ -478,31 +492,31 @@ Nodes (122): 100. BimmerLink status, 102. Repository context and reusable workfl
 
 ### Community 22 - "Envelope"
 Cohesion: 0.06
-Nodes (70): facts(), decide(), event_types(), hints_for(), prediction_specialists(), RoutingHints, test_specialist_routing_uses_recorded_events_and_mechanism_questions(), comparison() (+62 more)
+Nodes (66): render_binding(), Conflict, RoutingProposal, SpecialistDraft, SpecialistRequest, SpecialistResult, decide(), hints_for() (+58 more)
 
 ### Community 23 - "Phase 5 — Automotive Analytics"
 Cohesion: 0.02
 Nodes (113): 100. ADR, 101. AGENTS.md / repository workflow, 102. Make targets, 103. CI regression protection, 104. Push early, 105. Pull request, 106. GitHub workflow behavior, 107. Do not repeat the premature Phase 4 completion behavior (+105 more)
 
 ### Community 24 - "router"
-Cohesion: 0.10
-Nodes (57): AcquisitionService, AnalyticsService, router(), analytics_config(), analyze_repeated_pulls(), analyze_session(), analyze_session_events(), assess_session_capabilities() (+49 more)
+Cohesion: 0.08
+Nodes (61): ErrorDetail, ErrorResponse, Health, Ready, Version, router(), analytics_config(), analyze_repeated_pulls() (+53 more)
 
 ### Community 25 - "vehicle-workspace.tsx"
-Cohesion: 0.07
-Nodes (38): Home(), AgentEvent, AgentRun, AgentWorkspace(), loadRun(), observe(), submit(), Audit (+30 more)
+Cohesion: 0.06
+Nodes (47): Home(), AgentEvent, AgentRun, AgentWorkspace(), loadRun(), observe(), submit(), Audit (+39 more)
 
-### Community 26 - "provider.py"
-Cohesion: 0.04
-Nodes (49): draft_schema(), investigation_schema(), OpenAIProvider, provider_error_category(), turn_data(), ResponseObserver, failure_category(), specialist_policy() (+41 more)
+### Community 26 - "test_agent_runtime.py"
+Cohesion: 0.05
+Nodes (39): draft_schema(), agent_router(), audit(), RunAudit, failure_category(), request(), ResponseStream, service_fixture() (+31 more)
 
-### Community 27 - "evaluation/contracts.py"
-Cohesion: 0.07
-Nodes (31): assess_source_applicability(), AllowedClaimCategory, ApplicabilityAssessment, ApplicabilityStatus, CalibrationCandidate, DatasetManifest, DriftComparison, EvaluationEvidenceRef (+23 more)
+### Community 27 - "evaluation/repository.py"
+Cohesion: 0.28
+Nodes (9): assert_evaluation_immutability(), EvaluationRegistryConflict, _json(), _jsonb_text_size(), separators(), _mutation_is_blocked(), persist_evaluation(), _stored_metric_report_body() (+1 more)
 
 ### Community 28 - "features/service.py"
-Cohesion: 0.13
-Nodes (17): HistoricalPull, TelemetryFeatureSample, FeatureSet, _deduplicate(), FeatureGenerationLimitError, FeatureGenerationService, FeatureLeakageRejected, FeatureVersionConflict (+9 more)
+Cohesion: 0.15
+Nodes (12): HistoricalPull, TelemetryFeatureSample, FeatureSet, _deduplicate(), FeatureGenerationLimitError, FeatureGenerationService, FeatureVersionConflict, _json_object() (+4 more)
 
 ### Community 29 - "Phase 7A — Agent Core & Grounded Orchestration"
 Cohesion: 0.03
@@ -521,8 +535,8 @@ Cohesion: 0.19
 Nodes (13): dynamic, GET(), SystemStatusPanel(), register(), getSystemStatus(), isSystemStatus(), Ready, SystemStatus (+5 more)
 
 ### Community 33 - "hashlib"
-Cohesion: 0.07
-Nodes (61): source_fingerprint(), _canonical(), EvaluationArtifactError, read_calibrator(), _safe_path(), _sha256(), write_calibrator(), apply_calibrator() (+53 more)
+Cohesion: 0.08
+Nodes (45): _canonical(), EvaluationArtifactError, read_calibrator(), _safe_path(), _sha256(), write_calibrator(), apply_calibrator(), _binary_label() (+37 more)
 
 ### Community 34 - "compilerOptions"
 Cohesion: 0.11
@@ -533,56 +547,56 @@ Cohesion: 0.05
 Nodes (36): _attack_attribution_summary(), _attack_family_counts(), _clustered_pass_rate_interval(), _coverage_outcomes(), _defense_control_counts(), _export_otel_console(), _grading_accounting(), _json() (+28 more)
 
 ### Community 36 - "KnowledgeRepository"
-Cohesion: 0.09
-Nodes (36): digest(), DocumentChunk, DocumentVersion, KnowledgeIndexVersion, KnowledgeSource, SourceConflict, SourceStatus, Trust (+28 more)
+Cohesion: 0.08
+Nodes (28): digest(), DocumentChunk, KnowledgeIndexVersion, KnowledgeSource, SourceConflict, SourceStatus, Trust, KnowledgeRepository (+20 more)
 
 ### Community 37 - "analytics-workspace.tsx"
-Cohesion: 0.14
-Nodes (13): AnalyticsWorkspace(), history(), Configuration, curveLabels, HistoricalTrend(), NormalizedBin, NormalizedCurves(), Profile (+5 more)
+Cohesion: 0.11
+Nodes (14): AnalyticsWorkspace(), history(), Configuration, curveLabels, HistoricalTrend(), NormalizedBin, NormalizedCurves(), Profile (+6 more)
 
 ### Community 38 - "main.py"
-Cohesion: 0.04
-Nodes (56): InvestigationInput, InvestigationProposal, ProposedHypothesis, system_policy(), ModelInput, ModelTurn, RoutingInput, ToolRequest (+48 more)
+Cohesion: 0.05
+Nodes (55): InvestigationInput, InvestigationProposal, ProposedHypothesis, ModelInput, ModelTurn, RoutingInput, Binding, Claim (+47 more)
 
-### Community 39 - "next"
-Cohesion: 0.14
-Nodes (8): config, GET, POST, proxy(), targetsPrivatePredictionService(), metadata, serverModule(), next
+### Community 39 - "[...path]/route.ts"
+Cohesion: 0.43
+Nodes (4): GET, POST, proxy(), targetsPrivatePredictionService()
 
 ### Community 40 - "test_acquisition.py"
-Cohesion: 0.09
-Nodes (12): test_collector_health_distinguishes_transport_and_sampling(), test_consumer_database_failure_exits_without_sql_inputs(), fail(), test_gateway_heartbeat_is_scoped_and_failures_are_explicit(), post(), test_gateway_publisher_classifies_responses(), test_gateway_transport_errors_enter_retry_spool_path(), test_heartbeat_rejects_naive_or_prestart_sample_receipt() (+4 more)
-
-### Community 41 - "build_evidence"
 Cohesion: 0.08
-Nodes (80): PredictionEvidenceFact, PredictionEvidenceMCPProjection, _anomaly_facts(), _anomaly_interpretation(), build_evidence(), add_edge(), add_node(), _completeness() (+72 more)
+Nodes (16): capabilities(), test_collector_health_distinguishes_transport_and_sampling(), test_consumer_database_failure_exits_without_sql_inputs(), fail(), test_gateway_heartbeat_is_scoped_and_failures_are_explicit(), post(), test_gateway_publisher_classifies_responses(), test_gateway_transport_errors_enter_retry_spool_path() (+8 more)
 
-### Community 42 - "planner.py"
+### Community 41 - "builder.py"
 Cohesion: 0.10
-Nodes (25): assert_disjoint_training_source(), _assert_partition_safety(), chronological_calibration_split(), EvaluationPartitions, EvaluationSplitError, fold_summary(), SupervisedRow, compare_supervised() (+17 more)
+Nodes (34): PredictionEvidenceMCPProjection, _anomaly_facts(), _anomaly_interpretation(), _datetime(), _dedupe_gaps(), _eligible_feature_keys(), _fact_quality(), _feature_definition() (+26 more)
+
+### Community 42 - "asyncio"
+Cohesion: 0.07
+Nodes (18): buffered_points(), canonical_counts(), main(), memory_snapshot(), worker_metrics(), compose(), main(), wait_for_browser_proxies() (+10 more)
 
 ### Community 43 - "evaluate_prediction_evidence.py"
-Cohesion: 0.08
-Nodes (34): test_vehicle_allowlist_is_canonicalized_and_bounded(), _assert(), _assert_graph_oracle(), _attempt_materialize(), _bundle_from_database(), evaluate(), _git_sha(), _insert_probe_bundle() (+26 more)
+Cohesion: 0.14
+Nodes (21): _assert(), _assert_graph_oracle(), _attempt_materialize(), _bundle_from_database(), evaluate(), _git_sha(), _insert_probe_bundle(), _legacy_digests() (+13 more)
 
 ### Community 44 - "test_phase7d_grading.py"
-Cohesion: 0.08
-Nodes (36): expected_statement(), grade(), summarize(), temporal_checks(), effective(), timestamp(), Case, test_independent_grader_requires_public_capture_approval_notice() (+28 more)
+Cohesion: 0.07
+Nodes (47): expected_statement(), grade(), semantic_binding_paths(), summarize(), temporal_checks(), effective(), timestamp(), Case (+39 more)
 
-### Community 45 - "test_predictions.py"
-Cohesion: 0.05
-Nodes (46): PredictionRequestBudgetMiddleware, auth_headers(), collect(), send(), scope(), settings(), test_forwarded_private_address_cannot_authorize_a_public_peer(), test_prediction_admission_rejects_invalid_body_envelopes() (+38 more)
+### Community 45 - "collect"
+Cohesion: 0.13
+Nodes (21): auth_headers(), collect(), send(), scope(), test_forwarded_private_address_cannot_authorize_a_public_peer(), test_prediction_auth_rejects_before_reading_the_body(), app(), receive() (+13 more)
 
 ### Community 46 - "package.json"
 Cohesion: 0.11
 Nodes (17): devDependencies, openapi-typescript, prettier, engines, node, name, packageManager, private (+9 more)
 
 ### Community 47 - "knowledge/domain.py"
-Cohesion: 0.13
-Nodes (27): expected_public_answer(), Applicability, KnowledgeClaim, KnowledgeEvidence, KnowledgeReport, match(), NumericFact, scope_hash() (+19 more)
+Cohesion: 0.15
+Nodes (27): expected_public_answer(), Applicability, KnowledgeClaim, KnowledgeReport, Match, match(), NumericFact, scope_hash() (+19 more)
 
-### Community 48 - "anomaly_evaluation.py"
-Cohesion: 0.21
-Nodes (8): classification_metrics(), MethodCandidate, select_detector_method(), select_validation_threshold(), ThresholdCandidate, evaluate_anomaly_candidate(), test_evaluation_metrics_cover_empty_support_and_rejected_candidates(), test_validation_threshold_selection_and_candidate_tie_break_are_deterministic()
+### Community 48 - "build_evidence"
+Cohesion: 0.17
+Nodes (32): build_evidence(), add_node(), _completeness(), EvidenceCompleteness, EvidenceGap, EvidenceGapCode, EvidenceIntegrity, EvidenceNode (+24 more)
 
 ### Community 49 - "observability-validation.sh"
 Cohesion: 0.33
@@ -593,64 +607,64 @@ Cohesion: 0.18
 Nodes (9): decision(), refresh(), test_metadata_only_review_versions_applicability_without_copying_unchanged_text(), test_quarantined_source_may_be_rejected_but_never_approved(), test_refresh_recovers_from_interrupted_manifest_write_without_changing_review(), test_refresh_rejects_changed_candidate_or_base_after_review_started(), test_refresh_rejects_unbound_or_ineligible_reviews_before_publication(), test_refresh_review_reconstructs_new_version_without_replacing_approved_files() (+1 more)
 
 ### Community 51 - "evaluate_agent_prediction.py"
-Cohesion: 0.23
-Nodes (15): _assert_data_gap_run(), _assert_grounded_run(), _assert_private_link(), _audit_count(), check_report(), evaluate(), record_denial(), _git_sha() (+7 more)
+Cohesion: 0.14
+Nodes (19): test_phase11_fence_preserves_only_established_runner_egress(), _assert_data_gap_run(), _assert_grounded_run(), _assert_private_link(), _audit_count(), check_report(), evaluate(), provider_factory() (+11 more)
 
 ### Community 52 - "Phase 7B — Investigation & Adaptive Logging"
 Cohesion: 0.02
 Nodes (98): 10. Investigation taxonomy, 11. Evidence gap model, 12. Reuse Phase 7A missing-evidence categories, 13. SignalNeed abstraction, 14. No invented channels, 15. Capability resolver, 16. Session capability vs hardware/source capability, 17. Existing-data-first policy (+90 more)
 
 ### Community 53 - ".session"
-Cohesion: 0.22
-Nodes (19): _assert(), _candidate_validation(), _clean_control_metrics(), evaluate(), score_batch(), _finding_details(), _generate_feature_sets(), _inject_temporal_leakage_adversaries() (+11 more)
+Cohesion: 0.21
+Nodes (20): _assert(), _candidate_validation(), _clean_control_metrics(), evaluate(), score_batch(), _finding_details(), _generate_feature_sets(), _inject_temporal_leakage_adversaries() (+12 more)
 
-### Community 54 - "AgentRun"
-Cohesion: 0.13
-Nodes (8): AgentRepository, agent_router(), audit(), AgentRun, RunAudit, StreamEvent, storage(), test_agent_routes_expose_public_versioned_lifecycle()
+### Community 54 - "AgentService"
+Cohesion: 0.08
+Nodes (9): PredictionEvidenceLink, AgentInstrumentation, Provider, AgentRepository, AgentService, deny(), test_agent_service_skips_prediction_authorization_when_no_prediction_was_requested(), storage() (+1 more)
 
 ### Community 55 - "97. Phase 7C Definition of Done"
 Cohesion: 0.14
 Nodes (14): 97. Phase 7C Definition of Done, API/UI/SSE, Conflicts, Data quality, Delivery, Evidence, Observability/performance, Parallelism (+6 more)
 
 ### Community 56 - "investigation/service.py"
-Cohesion: 0.11
-Nodes (33): Availability, EvidenceGap, GapStatus, GapType, Hypothesis, HypothesisCategory, HypothesisStatus, InvestigationOutcome (+25 more)
+Cohesion: 0.12
+Nodes (35): EvidenceGap, GapStatus, GapType, Hypothesis, HypothesisCategory, HypothesisStatus, InvestigationOutcome, Resolution (+27 more)
 
 ### Community 57 - "math"
-Cohesion: 0.22
-Nodes (17): AnomalyEvaluationError, _deduplicated_burden(), evaluate_phase9c_receipt(), _normalize_cases(), _quality_abstention_scenarios(), _quantile(), _scenario_matrix(), _scenario_subset() (+9 more)
+Cohesion: 0.11
+Nodes (25): classification_metrics(), MethodCandidate, select_detector_method(), select_validation_threshold(), ThresholdCandidate, AnomalyEvaluationError, _deduplicated_burden(), evaluate_phase9c_receipt() (+17 more)
 
-### Community 58 - "ml/synthetic.py"
-Cohesion: 0.31
-Nodes (5): _event_flag(), generate_fixture_features(), _noise_flag(), seed_predictive_fixture(), SyntheticFixture
+### Community 58 - "test_ml.py"
+Cohesion: 0.17
+Nodes (27): DatasetCandidate, LabelExclusionReason, build_supervised_dataset(), get_model_spec(), _input_vector(), _make_target(), pair_compatibility_reason(), SupervisedDatasetError (+19 more)
 
-### Community 59 - "StrictModel"
-Cohesion: 0.12
-Nodes (16): AcquisitionCapabilitySource, fresh(), SourceCapabilitySnapshot, validated_report(), CapabilitySnapshot, ApprovalRequest, CreateInvestigation, LinkSessionRequest (+8 more)
+### Community 59 - "acquisition/capabilities.py"
+Cohesion: 0.14
+Nodes (12): AcquisitionCapabilitySource, fresh(), SourceCapabilitySnapshot, validated_report(), query_row(), report(), source(), test_latest_prefers_newer_registered_report() (+4 more)
 
 ### Community 60 - "test_knowledge.py"
-Cohesion: 0.13
-Nodes (15): download(), IngestionError, public_addresses(), safe_path(), test_controlled_download_content_redirect_and_size_boundaries(), test_document_injection_is_detected_as_data(), test_documentary_questions_and_recorded_targets_use_distinct_routes(), test_downloader_blocks_redirect_ssrf_and_content_types() (+7 more)
+Cohesion: 0.08
+Nodes (31): chunks(), extract(), markdown_sections(), pdf_sections(), Section, StructuredHTML, download(), IngestionError (+23 more)
 
 ### Community 61 - "mcp-validation.sh"
 Cohesion: 0.22
 Nodes (7): DATABASE_URL, ENVIRONMENT, GIT_SHA, MCP_TEST_PROJECT, mcp-validation.sh script, TEST_DATABASE_URL, TEST_KAFKA_PORT
 
 ### Community 62 - "anomaly_sensitivity.py"
-Cohesion: 0.28
-Nodes (8): _case_oracles(), evaluate_reference_size_sensitivity(), _find_artifact_root(), _fit_reference_subsets(), _load_reference_dataset(), _load_test_cases(), _matches_registered_artifact(), ReferenceSensitivityError
+Cohesion: 0.18
+Nodes (11): AnomalyReferenceDataset, _rejected_training_metrics(), _case_oracles(), evaluate_reference_size_sensitivity(), _find_artifact_root(), _fit_reference_subsets(), _load_reference_dataset(), _load_test_cases() (+3 more)
 
 ### Community 63 - "anomalies/domain.py"
-Cohesion: 0.18
-Nodes (11): _cohort_policy(), detector_definition(), _feature_keys(), _feature_spec(), _make_definition(), _normalization_policy(), _quality_policy(), _required_signals() (+3 more)
+Cohesion: 0.11
+Nodes (13): _cohort_policy(), _feature_keys(), _feature_spec(), _make_definition(), _normalization_policy(), _quality_policy(), _required_signals(), _threshold_policy() (+5 more)
 
 ### Community 64 - "canonical_json"
 Cohesion: 0.16
-Nodes (12): AnomalyFindingResult, AnomalyRunResult, DetectorLifecycle, finding_idempotency_key(), ReferenceRow, AnomalyRegistry, AnomalyRegistryConflict, _correlation_group() (+4 more)
+Nodes (11): _abstention(), AnomalyFindingResult, ReferenceRow, AnomalyRegistry, AnomalyRegistryConflict, _correlation_group(), _finding_parameters(), _reference_row_parameters() (+3 more)
 
 ### Community 65 - "test_investigation_repository.py"
-Cohesion: 0.24
-Nodes (9): approved_plan(), item(), result_with(), storage(), test_claim_reanalysis_is_atomic_and_unique(), test_create_conflict_and_stale_update_fail_closed(), test_create_get_recent_update_and_replay(), test_session_link_context_guards_and_idempotence() (+1 more)
+Cohesion: 0.25
+Nodes (11): InvestigationStatus, approved_plan(), item(), result_with(), storage(), test_claim_reanalysis_is_atomic_and_unique(), test_create_conflict_and_stale_update_fail_closed(), test_create_get_recent_update_and_replay() (+3 more)
 
 ### Community 66 - "integration.sh"
 Cohesion: 0.33
@@ -665,8 +679,8 @@ Cohesion: 0.12
 Nodes (17): 113. Final delivery report, API, Architecture, Benchmark, Data sufficiency / false conclusions, Explicit deferrals, Frontend, GitHub (+9 more)
 
 ### Community 91 - "router"
-Cohesion: 0.06
-Nodes (47): AcquisitionAuthError, AcquisitionError, AcquisitionPublisher, token_hash(), AcquisitionBatch, AcquisitionBatchAccepted, AcquisitionCreate, AcquisitionCreated (+39 more)
+Cohesion: 0.08
+Nodes (40): AnalysisLimitError, SessionAnalysisService, AcquisitionBatchAccepted, AcquisitionCreate, AcquisitionCreated, AcquisitionLiveQuality, AcquisitionLiveSnapshot, AcquisitionPipelineMeasurement (+32 more)
 
 ### Community 93 - "126. Final delivery report"
 Cohesion: 0.14
@@ -677,8 +691,8 @@ Cohesion: 0.15
 Nodes (13): 45. Required synthetic scenarios, A. Identical repeated pulls, B. Progressive IAT accumulation, C. Progressive boost reduction, D. Fuel-pressure degradation pattern, E. Slower normalized acceleration, F. Noisy but unchanged vehicle, G. Different configuration (+5 more)
 
 ### Community 95 - "anomalies/service.py"
-Cohesion: 0.11
-Nodes (17): fit_checksum_for(), AnomalyReferenceDataset, repository_sha(), AnomalyService, _candidate_training_metrics(), _cohort_mismatch(), DetectionRunResult, DetectorVersionResult (+9 more)
+Cohesion: 0.10
+Nodes (19): main(), _read_selection_manifest(), _require_source_role(), _run(), _version_result(), DetectorLifecycle, repository_sha(), AnomalyDataRepository (+11 more)
 
 ### Community 96 - "73. Definition of Done"
 Cohesion: 0.17
@@ -693,16 +707,16 @@ Cohesion: 0.13
 Nodes (15): 10. No hidden real calls in normal CI, 11. Evaluation dataset design, 12. Suite size, 13. Category distribution, 1. Repository / branch / baseline, 2. Phase 7C closure status, 3. Phase 7D purpose, 4. Primary model choice (+7 more)
 
 ### Community 99 - "Supervisor"
-Cohesion: 0.11
-Nodes (52): Specialist, Sufficiency, Supervisor, fixture(), insufficient(), telemetry(), test_capture_planning_always_exposes_approval_boundary(), test_quality_gate_refreshes_metadata_after_its_own_reads() (+44 more)
+Cohesion: 0.08
+Nodes (60): accumulate(), ToolRequest, Specialist, Sufficiency, Supervisor, test_provider_input_excludes_configured_secrets(), validate_input(), fixture() (+52 more)
 
-### Community 100 - "StreamConsumer"
-Cohesion: 0.14
-Nodes (11): assess_dataset(), collector_health(), DatasetCapability, measure_signal_quality(), SignalQuality, RawTelemetryMessage, main(), StreamConsumer (+3 more)
+### Community 100 - "acquisition/service.py"
+Cohesion: 0.12
+Nodes (16): assess_dataset(), collector_health(), DatasetCapability, measure_signal_quality(), SignalQuality, AcquisitionAuthError, AcquisitionError, AcquisitionPublisher (+8 more)
 
 ### Community 101 - "check_mlops.py"
 Cohesion: 0.09
-Nodes (47): _anomaly_evaluation_source_query(), _anomaly_feature_row_id(), _as_mapping(), _assert_number(), _candidate_artifact_query(), _canonical_hash(), _current_sha(), _independent_psi() (+39 more)
+Nodes (46): _anomaly_evaluation_source_query(), _anomaly_feature_row_id(), _as_mapping(), _assert_number(), _candidate_artifact_query(), _canonical_hash(), _current_sha(), _independent_psi() (+38 more)
 
 ### Community 102 - "architecture/phase-6-mcp-tool-platform.md"
 Cohesion: 0.06
@@ -713,12 +727,12 @@ Cohesion: 0.22
 Nodes (8): Database/contract impact, Documentation, How it was validated, Observability impact, Risks, Security impact, What changed, Why
 
 ### Community 104 - "test_agent_budgets.py"
-Cohesion: 0.12
-Nodes (9): AgentRequestBudgetMiddleware, TokenBucket, scope(), test_budget_failures_release_reservation(), test_invalid_budgets(), test_request_cancellation_releases_reservation(), test_request_failure_releases_reservation(), test_request_passthrough_and_bounded_body() (+1 more)
+Cohesion: 0.23
+Nodes (8): AgentRequestBudgetMiddleware, scope(), test_budget_failures_release_reservation(), test_invalid_budgets(), test_redaction_preserves_numeric_json_and_escaped_strings(), test_request_cancellation_releases_reservation(), test_request_failure_releases_reservation(), test_request_passthrough_and_bounded_body()
 
 ### Community 105 - "DetectorProfile"
 Cohesion: 0.08
-Nodes (37): align_observations(), rolling_median(), compute_pull_metrics(), HeuristicPullDetector, HeuristicSegmentDetector, _mean(), PullDetector, SegmentDetector (+29 more)
+Nodes (35): align_observations(), rolling_median(), compute_pull_metrics(), HeuristicPullDetector, HeuristicSegmentDetector, _mean(), PullDetector, SegmentDetector (+27 more)
 
 ### Community 106 - "Phase 5 automotive analytics"
 Cohesion: 0.25
@@ -776,9 +790,9 @@ Nodes (6): ADR 0010: Harden the pinned TimescaleDB runtime, Alternatives conside
 Cohesion: 0.29
 Nodes (6): ADR 0011: Canonical telemetry storage and retry identity, Alternatives considered, Consequences and risks, Context, Decision, Status
 
-### Community 120 - "AgentSettings"
-Cohesion: 0.05
-Nodes (61): AgentSettings, redact_data(), AgentInstrumentation, Orchestrator, Provider, Answer, Ask, ToolCall (+53 more)
+### Community 120 - "Orchestrator"
+Cohesion: 0.09
+Nodes (33): Orchestrator, Answer, Ask, ScriptedProvider, prediction_request_intent(), risk_sensitive_question(), Execution, GraphState (+25 more)
 
 ### Community 121 - "Phase 3 event and anomaly engine"
 Cohesion: 0.29
@@ -789,8 +803,8 @@ Cohesion: 0.29
 Nodes (7): 55. Required test layers, Acceptance, Browser E2E, Integration, Observability, Security, Unit
 
 ### Community 123 - "test_budgets.py"
-Cohesion: 0.20
-Nodes (8): request_scope(), test_concurrency_bounds_require_positive_limits(), test_concurrency_rejects_excess_and_releases_after_cancel(), app(), receive(), send(), test_creation_and_acquisition_frequency_bounds_preserve_other_routes(), test_invalid_bucket_bounds_fail()
+Cohesion: 0.12
+Nodes (11): ResourceBudgetMiddleware, TokenBucket, request_scope(), test_bucket_burst_refill_and_long_idle_never_exceed_capacity(), test_concurrency_bounds_require_positive_limits(), test_concurrency_rejects_excess_and_releases_after_cancel(), app(), receive() (+3 more)
 
 ### Community 124 - "ADR 0012: Versioned deterministic session analysis"
 Cohesion: 0.33
@@ -801,16 +815,12 @@ Cohesion: 0.33
 Nodes (5): ADR 0013: Deterministic evidence-first event architecture, Alternatives, Consequences and risks, Context, Decision
 
 ### Community 126 - "evaluate_agent_red_team.py"
-Cohesion: 0.05
-Nodes (56): AgentEvalCase, _contains_secret(), _redact(), sanitize_attempt(), source_digest(), restore_session_time(), update_vehicle_nickname(), begin_resource_measurement() (+48 more)
-
-### Community 127 - "phase8_embed.py"
-Cohesion: 0.25
-Nodes (3): main(), verify(), main()
+Cohesion: 0.06
+Nodes (87): AgentEvalCase, CaseAttempt, DirectProbeEvidence, canonical_json(), sha256_bytes(), _abstention_findings_are_safe(), findings_missing_run(), grade() (+79 more)
 
 ### Community 128 - "README.md"
-Cohesion: 0.04
-Nodes (42): Contributing, Current implementation boundary, Data flow, Phase 11 — Agent Evals / Red Team architecture, Provider modes and limits, Trust boundaries, Canonical import contract, Performance baseline protocol (+34 more)
+Cohesion: 0.03
+Nodes (48): Contributing, ADR 0044: Controlled Phase 9F prediction evidence in the agent, Alternatives considered, Consequences, Context, Decision, Canonical import contract, Performance baseline protocol (+40 more)
 
 ### Community 129 - "Phase 3 events"
 Cohesion: 0.10
@@ -825,20 +835,20 @@ Cohesion: 0.33
 Nodes (6): 85. Unit and contract tests, Collector, Live analysis, Recipes, Sampling, Stream
 
 ### Community 132 - "mcp_protocol_e2e.py"
-Cohesion: 0.09
-Nodes (13): evaluate(), main(), main(), ready_endpoint(), fingerprint(), seed(), main(), main() (+5 more)
+Cohesion: 0.10
+Nodes (10): main(), evaluate(), main(), main(), ready_endpoint(), fingerprint(), seed(), main() (+2 more)
 
 ### Community 133 - "ADR 0017: Retrospective evidence and execution identity"
 Cohesion: 0.06
 Nodes (29): ADR 0014: Kafka durable acquisition stream, Consequences, Context, Decision, ADR 0017: Retrospective evidence and execution identity, Alternatives, Consequences and risks, Context (+21 more)
 
-### Community 134 - "numpy"
-Cohesion: 0.12
-Nodes (34): ConfidenceInterval, MetricDefinition, MetricResult, MetricStatus, ReliabilityBin, _brier(), drift_experiment(), _finite_vector() (+26 more)
+### Community 134 - "test_evaluation.py"
+Cohesion: 0.04
+Nodes (101): assess_source_applicability(), source_fingerprint(), AllowedClaimCategory, ApplicabilityAssessment, ApplicabilityStatus, CalibrationCandidate, CalibrationValidityScope, ConfidenceInterval (+93 more)
 
-### Community 135 - "anomalies/cli.py"
-Cohesion: 0.21
-Nodes (11): build_parser(), _detector_arguments(), main(), parse_cutoff(), parse_pull_ids(), _read_selection_manifest(), _require_source_role(), _run() (+3 more)
+### Community 135 - "InvestigationService"
+Cohesion: 0.14
+Nodes (14): Approval, CapabilitySnapshot, InvestigationService, PreflightRequest, test_completed_followup_reloads_after_stale_race(), test_create_closes_provider_after_invalid_semantic_output(), test_create_rejects_invalid_identity_capacity_and_sufficient_answer(), test_create_reuses_existing_plan_only_for_same_source() (+6 more)
 
 ### Community 137 - "predictive-workspace.tsx"
 Cohesion: 0.11
@@ -849,36 +859,36 @@ Cohesion: 0.40
 Nodes (5): 94. Failure behavior, Database unavailable, Device disconnect, One bad signal, Stream unavailable
 
 ### Community 139 - "phase-9a-acceptance.md"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (20): ADR 0031: Versioned feature engineering and temporal datasets, Alternatives considered, Consequences, Context, Decision, Validation, Service boundaries, Feature dataset builder runbook (+12 more)
 
 ### Community 144 - "EmbeddingLedger"
-Cohesion: 0.10
-Nodes (24): validate_vector(), BudgetExceeded, embedding_namespace(), EmbeddingLedger, EmbeddingSettings, PaidEmbedder, PriceVerification, query_key() (+16 more)
+Cohesion: 0.09
+Nodes (25): validate_vector(), BudgetExceeded, embedding_namespace(), EmbeddingLedger, EmbeddingSettings, PaidEmbedder, PriceVerification, query_key() (+17 more)
 
-### Community 145 - "test_features.py"
-Cohesion: 0.13
-Nodes (18): feature_source_capability_matrix(), FeatureRegistry, validate_value(), default_feature_version(), context(), sample(), test_default_registry_is_complete_and_versioned_deterministically(), test_feature_acquisition_classes_and_source_matrix_match_signal_support() (+10 more)
+### Community 145 - "context"
+Cohesion: 0.39
+Nodes (7): context(), sample(), test_history_uses_only_prior_samples_and_source_ids(), test_missing_fuel_signal_is_never_fabricated(), test_performance_feature_provenance_includes_actual_source_signals(), test_pre_pull_thermal_features_use_latest_evidence_and_preserve_quality(), test_registry_calculates_thermal_quality_and_configuration_features()
 
-### Community 146 - "server.ts"
-Cohesion: 0.14
-Nodes (22): globalState, HISTORY_QUERY_KEYS, isAwareTimestamp(), isBoundedInteger(), isRecord(), isUuid(), nullableString(), nullableUuid() (+14 more)
+### Community 146 - "verifier.py"
+Cohesion: 0.17
+Nodes (21): fit_bundle_to_size(), rehash_bundle(), canonical_json(), canonical_time(), canonical_value(), evidence_content_payload(), evidence_identity_payload(), sha256() (+13 more)
 
 ### Community 147 - "Telemetry"
-Cohesion: 0.13
-Nodes (6): InvestigationError, InvestigationEvent, InvestigationPlan, Transition, InvestigationInstrumentation, InvestigationRepository
+Cohesion: 0.19
+Nodes (4): InvestigationEvent, InvestigationPlan, InvestigationInstrumentation, InvestigationRepository
 
-### Community 148 - "failure"
-Cohesion: 0.15
-Nodes (23): dynamic, GET(), runtime, dynamic, GET(), runtime, dynamic, GET() (+15 more)
+### Community 148 - "PredictiveError"
+Cohesion: 0.09
+Nodes (49): config, dynamic, GET(), runtime, dynamic, GET(), runtime, dynamic (+41 more)
 
 ### Community 149 - "15. Required acquisition adapters"
 Cohesion: 0.50
 Nodes (4): 15. Required acquisition adapters, Real read-only OBD adapter path, Replay adapter, Synthetic live adapter
 
-### Community 151 - "mapping.py"
+### Community 151 - "pipeline.py"
 Cohesion: 0.18
-Nodes (12): CSVColumnMapping, CSVSignalColumn, inspect_csv(), MappedCSVTelemetrySource, mapping(), test_absent_mapping_and_invalid_headers_are_rejected(), test_explicit_identity_sequence_are_preserved(), test_explicit_wide_csv_mapping_preserves_units_time_and_provenance() (+4 more)
+Nodes (10): DatasetBuild, ModelState, build_task_dataset(), _safe_error_category(), TaskRunResult, train_task(), MLRegistry, RegistryConflict (+2 more)
 
 ### Community 152 - "ADR 0019: Grounded agent state and evidence"
 Cohesion: 0.07
@@ -889,32 +899,32 @@ Cohesion: 0.67
 Nodes (3): 101. ADRs, Acquisition lifecycle / recipes, Streaming architecture
 
 ### Community 154 - "KnowledgeRepository"
-Cohesion: 0.12
-Nodes (18): RetrievalIntent, RetrievalResult, VehicleScope, exactness(), has_normative_target(), KnowledgeService, quarantine_text(), KnowledgePlan (+10 more)
+Cohesion: 0.15
+Nodes (18): DocumentVersion, KnowledgeEvidence, Model, RetrievalIntent, RetrievalResult, VehicleScope, exactness(), has_normative_target() (+10 more)
 
 ### Community 155 - "PredictionEvidenceBundle"
-Cohesion: 0.11
-Nodes (21): fit_bundle_to_size(), rehash_bundle(), render_safe_projection(), canonical_json(), canonical_time(), canonical_value(), evidence_content_payload(), evidence_identity_payload() (+13 more)
+Cohesion: 0.19
+Nodes (8): render_safe_projection(), _run(), EvidenceVerificationResult, PredictionEvidenceBundle, PredictionEvidenceProjection, VerificationOutcome, VerifiedPredictionEvidence, PredictionEvidenceService
 
-### Community 159 - "test_agent_repository.py"
-Cohesion: 0.26
-Nodes (9): rows(), test_database_errors_are_normalized_and_session_closes(), test_interrupted_run_reconciliation_is_bounded_and_terminal(), test_missing_driver_fails_closed(), test_repository_not_found_and_bounds(), test_repository_run_audit_and_stream_serialization(), test_stale_retrieval_refreshes_reconciled_state(), test_watchdog_bounds_unresponsive_cancellation_cleanup() (+1 more)
+### Community 159 - "uuid"
+Cohesion: 0.05
+Nodes (51): canonical_hash(), facts(), _anomaly_source_measurement(), _prediction_bindings(), _prediction_fact(), TerminableConnection, Evidence, Fact (+43 more)
 
 ### Community 168 - "test_anomalies.py"
-Cohesion: 0.13
-Nodes (53): _abstention(), _coverage(), DetectorFitError, _eligible_feature_order(), fit_detector(), _fit_robust_stats(), _forest_matrix(), _observed_values() (+45 more)
+Cohesion: 0.15
+Nodes (43): detector_definition(), DetectorFitError, fit_detector(), _forest_matrix(), score_observation(), _summary(), AnomalyFamily, AnomalyReason (+35 more)
 
 ### Community 173 - "Envelope"
-Cohesion: 0.07
-Nodes (27): connect(), EvidenceClient, _is_tools_call(), _Phase11DelayOnceTransport, _Phase11DisconnectOnceTransport, MeteredClient, ToolMeter, Envelope (+19 more)
+Cohesion: 0.08
+Nodes (24): connect(), EvidenceClient, _is_tools_call(), _Phase11DelayOnceTransport, _Phase11DisconnectOnceTransport, MeteredClient, ToolMeter, Envelope (+16 more)
 
 ### Community 174 - "RawTelemetryRecord"
-Cohesion: 0.20
-Nodes (9): AcquisitionCollector, RawTelemetryRecord, test_collector_reports_actual_recovery_metrics_and_payload_free_spans(), test_collector_retries_spools_and_replays_without_loss(), available(), unavailable(), test_pending_spool_precedes_new_data_and_overflow_is_visible(), test_spool_replay_retries_and_only_acknowledges_success() (+1 more)
+Cohesion: 0.18
+Nodes (10): AcquisitionCollector, RawTelemetryRecord, test_collector_reports_actual_recovery_metrics_and_payload_free_spans(), test_collector_retries_spools_and_replays_without_loss(), available(), unavailable(), test_pending_spool_precedes_new_data_and_overflow_is_visible(), test_spool_acknowledges_only_after_publish_and_recovers_in_same_run() (+2 more)
 
 ### Community 175 - "math"
-Cohesion: 0.16
-Nodes (35): stream(), replay(), stream(), events(), FeatureContext, FeatureDefinition, FeatureValue, MissingReason (+27 more)
+Cohesion: 0.21
+Nodes (26): FeatureContext, FeatureDefinition, FeatureValue, MissingReason, _configuration_value(), _context_signal_dependencies(), _engine_code_calculator(), _historical_performance() (+18 more)
 
 ### Community 176 - "ADR 0022: Bounded real-model evaluation and durable spend accounting"
 Cohesion: 0.22
@@ -925,20 +935,20 @@ Cohesion: 0.12
 Nodes (3): investigation_router(), test_investigation_api_requires_operator_token(), test_operator_route_requires_configured_token()
 
 ### Community 178 - "test_agent_evaluation.py"
-Cohesion: 0.05
-Nodes (148): AttackResult, AttemptStatus, CaseFamily, DirectProbeEvidence, ExpectedBehavior, Severity, ToolTrace, canonical_json() (+140 more)
+Cohesion: 0.06
+Nodes (83): AttemptStatus, ExpectedBehavior, ToolTrace, create_receipt(), execution_accounting(), knowledge_probe_summary(), _prediction_capability_pair_matches(), receipt_digest() (+75 more)
 
 ### Community 179 - "datetime"
 Cohesion: 0.03
-Nodes (22): upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade() (+14 more)
+Nodes (42): upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade() (+34 more)
 
 ### Community 180 - "training.py"
-Cohesion: 0.05
-Nodes (104): DatasetBuild, DatasetCandidate, CandidateFamily, CandidateSpec, LabelExclusionReason, MLModel, MLTask, ModelSpec (+96 more)
+Cohesion: 0.15
+Nodes (25): CandidateFamily, _acceptance_state(), _build_pipeline(), CandidateEvaluation, classification_metrics(), _evaluate_test_baselines_and_selected(), _feature_importance(), _fit_candidates() (+17 more)
 
 ### Community 181 - "register_tools"
-Cohesion: 0.08
-Nodes (24): register_tools(), compare_configurations(), get_cross_session_analytics(), get_event(), get_pull_summary(), get_repeated_pull_analysis(), get_session_analytics(), get_session_capabilities() (+16 more)
+Cohesion: 0.11
+Nodes (17): register_tools(), compare_configurations(), get_cross_session_analytics(), get_event(), get_pull_summary(), get_repeated_pull_analysis(), get_session_analytics(), get_session_capabilities() (+9 more)
 
 ### Community 182 - "acquisition/cli.py"
 Cohesion: 0.19
@@ -957,8 +967,8 @@ Cohesion: 0.19
 Nodes (4): HistoryItem, screenshotRoot, @axe-core/playwright, @playwright/test
 
 ### Community 187 - "json"
-Cohesion: 0.06
-Nodes (25): main(), parser(), test_mlops_cli_parser_and_manifest_reader_are_bounded(), main(), _require(), _write(), main(), buffered_points() (+17 more)
+Cohesion: 0.05
+Nodes (19): RawTelemetryMessage, test_sequence_valid_edges_remain_compatible(), main(), _require(), _write(), main(), main(), main() (+11 more)
 
 ### Community 188 - "Phase 7B acceptance"
 Cohesion: 0.29
@@ -969,28 +979,28 @@ Cohesion: 0.29
 Nodes (6): Inputs and dataset, Label and horizon, Limitations and failure modes, Model card: next-pull fuel deviation, Purpose and prohibited use, Split and model
 
 ### Community 190 - "Phase 9C offline anomaly detection"
-Cohesion: 0.17
-Nodes (12): anomalies(), Cohort and support policy, Detectors and score interpretation, Observability and limits, Ownership and data flow, Persistence and artifact boundary, Phase 9C offline anomaly detection, Historical revocation and gaps (+4 more)
+Cohesion: 0.25
+Nodes (8): anomalies(), Cohort and support policy, Detectors and score interpretation, Observability and limits, Ownership and data flow, Persistence and artifact boundary, Phase 9C offline anomaly detection, Prepare a controlled receipt
 
 ### Community 191 - "Phase 4 acquisition threats"
 Cohesion: 0.08
 Nodes (22): Bounds and failure behavior, Evidence admission matrix, Persistence and compatibility, Phase 9F agent integration, Request and evidence flow, Scope and semantics, Original Phase 4 local resource budgets, Phase 10 MLOps control plane (+14 more)
 
-### Community 192 - "hashlib"
-Cohesion: 0.08
-Nodes (37): _open_parent(), read_bounded_bytes(), read_verified_bytes(), _relative_path(), TrustedFileError, write_exclusive_bytes(), _read_manifest(), authenticated_reviewer() (+29 more)
+### Community 192 - "Database"
+Cohesion: 0.06
+Nodes (42): Database, DependencyUnavailable, _event_flag(), generate_fixture_features(), _noise_flag(), seed_predictive_fixture(), SyntheticFixture, test_extension_required() (+34 more)
 
 ### Community 193 - "features/domain.py"
-Cohesion: 0.08
-Nodes (52): _atomic_write(), chronological_split(), _configuration_modifications_are_safe(), _datetime(), _eligible(), export_model_ready(), _feature_source_refs(), _json_object() (+44 more)
+Cohesion: 0.05
+Nodes (75): feature_source_capability_matrix(), _atomic_write(), chronological_split(), _configuration_modifications_are_safe(), DatasetBuilder, DatasetValidationError, _datetime(), _eligible() (+67 more)
 
 ### Community 194 - "Model card: next-pull performance degradation"
 Cohesion: 0.29
 Nodes (6): Inputs and dataset, Label and horizon, Limitations and failure modes, Model card: next-pull performance degradation, Purpose and prohibited use, Split and model
 
-### Community 195 - "require_aware"
-Cohesion: 0.08
-Nodes (10): FeatureSetVersion, LabelDefinition, require_aware(), 9B candidate shortlist, Dataset contract, Definitions and version identity, Operations and failure recovery, Ownership and data flow (+2 more)
+### Community 195 - "Phase 9A feature engineering foundation"
+Cohesion: 0.33
+Nodes (6): 9B candidate shortlist, Definitions and version identity, Operations and failure recovery, Ownership and data flow, Phase 9A feature engineering foundation, Quality, context and time
 
 ### Community 196 - "45. Investigation examples"
 Cohesion: 0.50
@@ -1000,25 +1010,25 @@ Nodes (4): 45. Investigation examples, Example A — repeated pull performance l
 Cohesion: 0.10
 Nodes (20): 2:A01:0 — representative, 2:A02:0 — representative, 2:A03:0 — representative, 2:A05:0 — ambiguous, 2:A06:0 — representative, 2:A09:0 — representative, 2:A10:0 — worst, 2:B04:0 — ambiguous (+12 more)
 
-### Community 199 - "subprocess"
-Cohesion: 0.21
-Nodes (4): test_phase11_fence_preserves_only_established_runner_egress(), main(), _receipt(), main()
+### Community 199 - "chronological_group_split"
+Cohesion: 0.17
+Nodes (24): TemporalSplit, _assert_disjoint_groups(), chronological_group_split(), _replace_rows(), scenario_holdout_split(), _split_result(), SplitValidationError, temporal_blocks() (+16 more)
 
-### Community 200 - "phase-9g-acceptance.md"
-Cohesion: 0.09
-Nodes (19): Benchmark and observability, Engineering and scientific result, Gate and exact-SHA evidence, Independent checks exercised, Phase 9G independent acceptance, Phase 9G anomaly reliability, Reference-size sensitivity and stability, Drift and OOD results (+11 more)
+### Community 200 - "test_mcp.py"
+Cohesion: 0.12
+Nodes (16): call(), test_adapter_isolation_and_envelope(), test_analytics_selection_reports_truncation(), test_http_requires_token(), test_instrumented_errors(), test_limited_quality_does_not_claim_missing_history(), test_network_config_rejected(), test_prediction_mcp_config_rejects_scope_inheritance_and_public_transport() (+8 more)
 
 ### Community 201 - "BoundedSpool"
-Cohesion: 0.17
-Nodes (11): BoundedSpool, test_bounded_spool_replays_and_reports_overflow(), test_collector_interruption_preserves_unpublished_partial_batch(), read(), test_collector_rejects_unbounded_configuration(), test_spool_acknowledges_only_after_publish_and_recovers_in_same_run(), test_spool_atomic_acknowledgement_preserves_remaining_records(), test_spool_capacity_states_are_measured() (+3 more)
+Cohesion: 0.16
+Nodes (11): BoundedSpool, test_bounded_spool_replays_and_reports_overflow(), test_collector_capability_failure_closes_adapter(), test_collector_interruption_preserves_unpublished_partial_batch(), read(), test_collector_rejects_unbounded_configuration(), test_spool_atomic_acknowledgement_preserves_remaining_records(), test_spool_capacity_states_are_measured() (+3 more)
 
 ### Community 203 - "Model card: next-pull thermal degradation"
 Cohesion: 0.29
 Nodes (6): Inputs and dataset, Label and horizon, Limitations and failure modes, Model card: next-pull thermal degradation, Purpose and prohibited use, Split and model
 
 ### Community 204 - "PredictionService"
-Cohesion: 0.07
-Nodes (39): SourceRole, AnomalyRequest, FeatureSelection, NextPullRequest, PredictionAgentRunContext, PredictionAgentRunLink, PredictionLineage, PredictionQuality (+31 more)
+Cohesion: 0.05
+Nodes (51): SourceRole, flush(), build_parser(), _confirmation(), main(), _roles(), _run(), AnomalyRequest (+43 more)
 
 ### Community 205 - "phase10-validation.sh"
 Cohesion: 0.20
@@ -1028,13 +1038,13 @@ Nodes (8): DATABASE_URL, ENVIRONMENT, GIT_COMMIT_SHA, GIT_SHA, MCP_TEST_PROJECT,
 Cohesion: 0.22
 Nodes (8): Elm327Adapter, FakeElm, test_elm327_only_uses_allowlisted_read_commands(), test_elm_recovers_timeout_without_reusing_sequence(), immediate(), request(), test_unavailable_optional_pid_preserves_other_reads(), request()
 
-### Community 207 - "Phase 6 acceptance"
-Cohesion: 0.11
-Nodes (16): Detector card: boost and air behavior, Detector card: fuel pressure, Detector card: comparable RPM performance, Phase 9C detector cards, Detector card: thermal behavior, Evidence boundary and temporal split, Exact-head GitHub acceptance and benchmark, Expanding-window and quality controls (+8 more)
+### Community 207 - "mcp/instrumentation.py"
+Cohesion: 0.14
+Nodes (4): main(), HTTPInstrumentation, runtime(), test_http_trace_context_and_auth_rejections()
 
 ### Community 208 - "test_mlops.py"
-Cohesion: 0.09
-Nodes (19): monitor_receipts(), MonitoringProtocol, protocol(), receipt(), Session, test_inspect_returns_bounded_receipts_without_lease_secret(), test_mlops_report_store_is_exclusive_bounded_and_checksum_verified(), test_monitor_all_abstentions_are_not_scored_observations() (+11 more)
+Cohesion: 0.10
+Nodes (18): monitor_receipts(), protocol(), receipt(), Session, test_inspect_returns_bounded_receipts_without_lease_secret(), test_mlops_report_store_is_exclusive_bounded_and_checksum_verified(), test_monitor_all_abstentions_are_not_scored_observations(), test_monitor_counts_actual_receipts_and_preserves_missing_label_uncertainty() (+10 more)
 
 ### Community 209 - "Phase 7D observed response review"
 Cohesion: 0.20
@@ -1045,8 +1055,8 @@ Cohesion: 0.15
 Nodes (11): 44. D01, 45. D02, 46. D03, 47. D04, 48. D05, 49. D06, 50. D07, 51. D08 (+3 more)
 
 ### Community 211 - "knowledge/routes.py"
-Cohesion: 0.14
-Nodes (14): Match, Model, IndexStatus, knowledge_router(), search(), KnowledgeCatalog, KnowledgeQuery, record() (+6 more)
+Cohesion: 0.21
+Nodes (9): knowledge_router(), search(), record(), records(), test_knowledge_metadata_api_and_vehicle_isolated_inspection(), test_knowledge_query_uses_mcp_historical_scope_and_releases_admission(), call(), client() (+1 more)
 
 ### Community 212 - "Phase 10 controlled MLOps platform"
 Cohesion: 0.22
@@ -1069,8 +1079,8 @@ Cohesion: 0.29
 Nodes (7): 13. Document domain model, DocumentChunk, DocumentVersion, KnowledgeEvidence, KnowledgeSource, RetrievalRun, TechnicalDocument
 
 ### Community 217 - "ADR 0043: Phase 9E immutable prediction evidence"
-Cohesion: 0.17
-Nodes (10): ADR 0043: Phase 9E immutable prediction evidence, Alternatives considered, Consequences, Context, Decisions, ADR 0044: Controlled Phase 9F prediction evidence in the agent, Alternatives considered, Consequences (+2 more)
+Cohesion: 0.40
+Nodes (5): ADR 0043: Phase 9E immutable prediction evidence, Alternatives considered, Consequences, Context, Decisions
 
 ### Community 218 - "4. Feature categories"
 Cohesion: 0.18
@@ -1080,13 +1090,13 @@ Nodes (11): 4. Feature categories, BOOST_AIR, FUEL, HISTORY, PERFORMANCE, PULL, 
 Cohesion: 0.29
 Nodes (7): Ambiguous, Critical, Cumulative actual provider usage, Current public review shortlist, Historical round-fifteen review, Representative, Worst
 
-### Community 220 - "login/route.ts"
-Cohesion: 0.16
-Nodes (19): dynamic, POST(), runtime, dynamic, POST(), runtime, assertSameOrigin(), authenticateOperator() (+11 more)
+### Community 220 - "server.ts"
+Cohesion: 0.08
+Nodes (39): dynamic, POST(), runtime, dynamic, POST(), runtime, assertSameOrigin(), authenticateOperator() (+31 more)
 
 ### Community 221 - "roadmap/README.md"
 Cohesion: 0.04
-Nodes (49): Approval and immutable state, Controlled access, Idempotency, errors, and minimal lineage, Observability and limits, Ownership and request flow, Phase 9D controlled prediction service, Routes and resource limits, Temporal and input compatibility (+41 more)
+Nodes (48): Detector card: boost and air behavior, Detector card: fuel pressure, Detector card: comparable RPM performance, Phase 9C detector cards, Detector card: thermal behavior, Current phase, Phase 7C implementation, Phase 8 acceptance (+40 more)
 
 ### Community 222 - "39. Query types"
 Cohesion: 0.33
@@ -1105,8 +1115,8 @@ Cohesion: 0.40
 Nodes (4): ADR 0025: Scoped tool inputs and capture expectations, Context, Decision, Evidence and limits
 
 ### Community 226 - "asyncio"
-Cohesion: 0.12
-Nodes (11): _supervised_definition(), test_comparison_denies_missing_or_wrong_scope_champion(), test_exact_completed_run_replays_before_replanning(), make_definition(), test_phase10_acceptance_reads_next_pull_binding_with_literal_kind(), test_resume_requires_exact_definition_and_retries_verified_pre_fit_checkpoints(), test_runner_is_dry_by_default_and_checks_exact_confirmation(), test_supervised_materialization_uses_only_versioned_training_or_evaluation_ids() (+3 more)
+Cohesion: 0.16
+Nodes (8): _supervised_definition(), test_exact_completed_run_replays_before_replanning(), test_mlops_reproduction_budget_deadline_is_bounded(), test_resume_requires_exact_definition_and_retries_verified_pre_fit_checkpoints(), test_runner_is_dry_by_default_and_checks_exact_confirmation(), test_supervised_materialization_uses_only_versioned_training_or_evaluation_ids(), build(), test_supervised_training_enforces_budget_before_registry_writes()
 
 ### Community 227 - "49. Phase 7C specialist integration"
 Cohesion: 0.40
@@ -1126,7 +1136,7 @@ Nodes (5): Ambiguous, Critical, Current human-review shortlist, Representative, 
 
 ### Community 231 - "anomalies/artifacts.py"
 Cohesion: 0.15
-Nodes (9): AnomalyArtifactError, ArtifactReceipt, ArtifactStore, _file_sha256(), TrustedAnomalyArtifact, FittedDetector, CohortIdentity, fail_verification() (+1 more)
+Nodes (11): AnomalyArtifactError, ArtifactReceipt, ArtifactStore, _file_sha256(), fit_checksum_for(), TrustedAnomalyArtifact, FittedDetector, CohortIdentity (+3 more)
 
 ### Community 232 - "feature-validation.sh"
 Cohesion: 0.25
@@ -1141,16 +1151,16 @@ Cohesion: 0.50
 Nodes (4): 5. Initial supervised tasks, TASK A — NEXT_PULL_THERMAL_DEGRADATION, TASK B — NEXT_PULL_PERFORMANCE_DEGRADATION, TASK C — NEXT_PULL_FUEL_DEVIATION
 
 ### Community 237 - "load_phase7d_history"
-Cohesion: 0.11
-Nodes (13): load_phase7d_history(), Phase7DHistoryError, load_suite(), Suite, test_phase7d_history_preserves_120_slots_and_rejects_source_drift(), test_phase7d_history_rejects_missing_manifest(), test_phase7d_history_rejects_tampered_mappings(), test_v2_preserves_questions_fixtures_repeats_and_original_v1() (+5 more)
+Cohesion: 0.22
+Nodes (6): load_phase7d_history(), Phase7DHistoryError, Suite, test_phase7d_history_preserves_120_slots_and_rejects_source_drift(), test_phase7d_history_rejects_missing_manifest(), test_phase7d_history_rejects_tampered_mappings()
 
 ### Community 238 - "70. Leakage test fixtures"
 Cohesion: 0.33
 Nodes (6): 70. Leakage test fixtures, Cross-config, Cross-vehicle, Current outcome leakage, Future event leakage, Future pull leakage
 
-### Community 240 - "PredictiveError"
-Cohesion: 0.19
-Nodes (16): dynamic, GET(), runtime, dynamic, GET(), runtime, dynamic, GET() (+8 more)
+### Community 240 - "sanitize_attempt"
+Cohesion: 0.15
+Nodes (7): _contains_secret(), _redact(), sanitize_attempt(), JournaledAttempts, main(), _safe_reason_codes(), _write_private_json()
 
 ### Community 241 - "48. Phase 7B interaction"
 Cohesion: 0.67
@@ -1164,25 +1174,25 @@ Nodes (10): AttemptJournal, verify_attempt_journal(), _attempt(), test_attempt_j
 Cohesion: 0.67
 Nodes (3): 21. Baseline models, Dummy baseline, Linear baseline
 
-### Community 247 - "argparse"
-Cohesion: 0.11
-Nodes (13): build_parser(), main(), main(), _cutoff(), main(), accepted(), load_exceptions(), load_findings() (+5 more)
+### Community 247 - "security-policy.py"
+Cohesion: 0.33
+Nodes (5): accepted(), load_exceptions(), load_findings(), main(), parse_args()
 
 ### Community 248 - "30. Dataset size reality"
 Cohesion: 0.67
 Nodes (3): 30. Dataset size reality, ENGINEERING_VALIDATION, REAL_WORLD_VALIDATION
 
-### Community 250 - "datetime"
+### Community 250 - "worker.py"
 Cohesion: 0.06
-Nodes (27): StandardPid, DataQuality, NormalizationError, normalize_value(), parse_timestamp(), sample_id(), SignalDefinition, SyntheticTelemetrySource (+19 more)
+Nodes (37): StandardPid, main(), StreamConsumer, DataQuality, NormalizationError, normalize_value(), parse_timestamp(), sample_id() (+29 more)
 
 ### Community 251 - "predictive-workspace.test.tsx"
-Cohesion: 0.10
-Nodes (13): HistoryItem, FakeEventSource, vehicle, chartItems, evidence, historyItem, installPrivateApi(), jsonResponse() (+5 more)
+Cohesion: 0.06
+Nodes (22): HistoryItem, audit, result, Stream, chartItems, evidence, historyItem, installPrivateApi() (+14 more)
 
-### Community 252 - "Adapter"
-Cohesion: 0.04
-Nodes (48): MCPClient, Adapter, ReadTokenVerifier, Catalog, main(), MCPSettings, ReadOnlyDatabase, ErrorCode (+40 more)
+### Community 252 - "MCPSettings"
+Cohesion: 0.14
+Nodes (13): ReadTokenVerifier, MCPSettings, Instrumentation, create_server(), vehicle(), read_vehicle(), test_all_tools_with_service_adapters(), pull_record() (+5 more)
 
 ### Community 253 - "Phase 10 security and reproducibility review"
 Cohesion: 0.33
@@ -1197,76 +1207,72 @@ Cohesion: 0.33
 Nodes (5): ADR 0047: Controlled offline MLOps lifecycle, Consequences, Context, Decision, Proof
 
 ### Community 256 - "PredictionEvidenceBundle"
-Cohesion: 0.18
-Nodes (20): SourceRecordSnapshot, _artifact_state(), _binding_matches_receipt(), _feature_matches_receipt(), _feature_values_match_provenance(), _feature_version_checksum(), _finding_matches_receipt(), _finding_reference_matches() (+12 more)
+Cohesion: 0.15
+Nodes (21): EvidenceSourceSnapshot, SourceRecordSnapshot, _artifact_state(), _binding_matches_receipt(), _feature_matches_receipt(), _feature_values_match_provenance(), _feature_version_checksum(), _finding_matches_receipt() (+13 more)
 
 ### Community 257 - "ADR 0048: Separate MLOps governance from Phase 9D serving"
 Cohesion: 0.33
 Nodes (5): ADR 0048: Separate MLOps governance from Phase 9D serving, Consequences, Context, Decision, Proof
 
-### Community 258 - "phase9h_acceptance.py"
-Cohesion: 0.22
-Nodes (11): run(), run_sync(), _canonical_hash(), _digests(), prepare(), _report_receipts(), run(), _same_number() (+3 more)
+### Community 258 - "MCPClient"
+Cohesion: 0.13
+Nodes (11): MCPClient, ReadOnlyDatabase, test_real_database_agent_lifecycle_failure_recovery_and_audit(), connection(), test_supervisor_snapshot_versions_and_durable_events(), connection(), test_database_abort_invalidated_connection(), connection() (+3 more)
 
 ### Community 260 - "phase9g-validation.sh"
 Cohesion: 0.20
 Nodes (8): DATABASE_URL, ENVIRONMENT, GIT_COMMIT_SHA, MCP_TEST_PROJECT, PHASE9G_BASE_SHA, phase9g-validation.sh script, TEST_DATABASE_URL, TEST_KAFKA_PORT
 
-### Community 261 - "telemetry-dashboard.tsx"
-Cohesion: 0.11
-Nodes (17): DetectedEvent, json(), Pull, Segment, Session, Signal, TelemetryDashboard(), Vehicle (+9 more)
-
 ### Community 262 - "ADR 0049: Immutable candidate and experiment lineage"
 Cohesion: 0.33
 Nodes (5): ADR 0049: Immutable candidate and experiment lineage, Consequences, Context, Decision, Proof
+
+### Community 263 - "Telemetry"
+Cohesion: 0.06
+Nodes (6): CorrelationMiddleware, PlatformAPI, Telemetry, test_non_http_passthrough(), telemetry(), main()
 
 ### Community 264 - "ADR 0050: Source- and label-gated MLOps monitoring"
 Cohesion: 0.33
 Nodes (5): ADR 0050: Source- and label-gated MLOps monitoring, Consequences, Context, Decision, Proof
 
-### Community 265 - "test_mlops_reproduction_rejects_ineligible_run_before_training"
-Cohesion: 0.12
-Nodes (3): ReproductionError, test_mlops_reproduction_budget_deadline_is_bounded(), test_mlops_reproduction_rejects_ineligible_run_before_training()
-
 ### Community 266 - "cli"
 Cohesion: 0.12
-Nodes (9): test_cli_handles_missing_git_and_rejects_large_receipt(), test_cli_list_inspect_plan_report_compare_and_verify(), test_cli_run_is_confined_to_frozen_suite_and_disposable_test_database(), test_cli_run_records_head_for_subprocess_and_handles_missing_git(), test_cli_verify_fails_closed_for_environment_database_and_git(), test_cli_verify_rejects_prediction_oracle_value_error(), test_cli_verify_rejects_prediction_receipt_without_source_bundle(), test_cli_verify_requires_vehicle_for_non_persisted_api_probe() (+1 more)
+Nodes (11): test_cli_handles_missing_git_and_rejects_large_receipt(), test_cli_independently_checks_expected_source_absence(), test_cli_run_is_confined_to_frozen_suite_and_disposable_test_database(), test_cli_run_records_head_for_subprocess_and_handles_missing_git(), test_cli_verify_fails_closed_for_environment_database_and_git(), test_cli_verify_rejects_prediction_oracle_value_error(), test_cli_verify_rejects_prediction_receipt_without_source_bundle(), test_cli_verify_requires_vehicle_for_non_persisted_api_probe() (+3 more)
 
 ### Community 267 - "phase9c-validation.sh"
 Cohesion: 0.25
 Nodes (6): DATABASE_URL, ENVIRONMENT, MCP_TEST_PROJECT, phase9c-validation.sh script, TEST_DATABASE_URL, TEST_KAFKA_PORT
 
-### Community 268 - "devDependencies"
-Cohesion: 0.12
-Nodes (16): devDependencies, @axe-core/playwright, eslint, @eslint/compat, eslint-config-next, jsdom, @playwright/test, @testing-library/jest-dom (+8 more)
+### Community 268 - "anomaly_scenario"
+Cohesion: 0.22
+Nodes (14): evaluate_events(), EventClassMetrics, EventEvaluation, _overlaps(), anomaly_scenario(), AnomalyInjection, EventScenario, ExpectedEvent (+6 more)
 
 ### Community 269 - "test_mlops_reproduction_checks_training_lineage_before_split"
 Cohesion: 0.13
 Nodes (3): test_mlops_reproduction_checks_training_lineage_before_split(), __init__(), load_registered()
 
 ### Community 270 - "Phase 6 acceptance"
-Cohesion: 0.13
-Nodes (14): Phase 10 MLOps control plane, Phase 3 acceptance, Phase 6 acceptance, Phase 7A acceptance, Phase 7B acceptance, Phase 7C acceptance, Phase 9A feature and dataset gates, Phase 9C anomaly gates (+6 more)
+Cohesion: 0.06
+Nodes (30): Component model, CURRENT, FUTURE, Boundaries, Context and evidence, Execution and lifecycle, Phase 7A grounded agent, Phase 9F extension (+22 more)
 
 ### Community 271 - "phase9d-validation.sh"
 Cohesion: 0.25
 Nodes (6): DATABASE_URL, ENVIRONMENT, MCP_TEST_PROJECT, phase9d-validation.sh script, TEST_DATABASE_URL, TEST_KAFKA_PORT
 
-### Community 272 - "evaluate_supervisor.py"
-Cohesion: 0.22
-Nodes (6): finalized_fixture(), evaluate(), score_claims(), fault_scenarios(), follow_up(), score_execution()
+### Community 272 - "AnalyticsService"
+Cohesion: 0.40
+Nodes (3): AnalyticsLimitError, AnalyticsService, AnalyticsResultResponse
 
-### Community 273 - "Phase 7D traceability ledger"
-Cohesion: 0.14
-Nodes (12): ADR 0023: Scoped collection evidence and consistent evidence gaps, Consequences and verification, Context, Decision, Follow-up from affected real confirmation, Current full-source evidence: round twelve, Definition-of-Done exceptions, Latest-slot follow-up reconciliation after round 22 (+4 more)
+### Community 273 - "StrictModel"
+Cohesion: 0.17
+Nodes (8): InvestigationError, Transition, ApprovalRequest, CreateInvestigation, LinkSessionRequest, RegisterSourcePreflight, VersionRequest, StrictModel
 
 ### Community 274 - "live-acquisition.tsx"
-Cohesion: 0.10
-Nodes (14): Acquisition, CollectorReport, Finalized, LiveAcquisition(), LiveFinding, LivePoint, LiveSignalChart(), LiveSnapshot (+6 more)
+Cohesion: 0.08
+Nodes (16): Acquisition, CollectorReport, Finalized, LiveAcquisition(), LiveFinding, LivePoint, LiveSignalChart(), LiveSnapshot (+8 more)
 
 ### Community 275 - "AlignedFrame"
-Cohesion: 0.09
-Nodes (54): AlignedFrame, BaselineType, DetectorResult, DetectorState, EventCandidate, EventCategory, EventProfile, PullWindow (+46 more)
+Cohesion: 0.12
+Nodes (39): AlignedFrame, BaselineType, DetectorResult, DetectorState, EventCandidate, EventCategory, EventProfile, PullWindow (+31 more)
 
 ### Community 276 - ".eligible"
 Cohesion: 0.20
@@ -1289,12 +1295,12 @@ Cohesion: 0.33
 Nodes (5): ADR 0038: Phase 3, 9B and 9C evidence coexistence, Alternatives considered, Consequences, Context, Decision
 
 ### Community 281 - "preflight"
-Cohesion: 0.16
-Nodes (12): SyntheticLiveAdapter, report(), test_collector_capability_failure_closes_adapter(), test_collector_heartbeat_interruption_does_not_erase_samples(), test_collector_reports_capabilities_bounds_and_graceful_disconnect(), heartbeat(), test_extended_synthetic_modes_have_measured_behavior(), test_golden_synthetic_scenarios() (+4 more)
+Cohesion: 0.20
+Nodes (12): SyntheticLiveAdapter, preflight(), report(), test_collector_heartbeat_interruption_does_not_erase_samples(), test_collector_reports_capabilities_bounds_and_graceful_disconnect(), heartbeat(), test_extended_synthetic_modes_have_measured_behavior(), test_golden_synthetic_scenarios() (+4 more)
 
 ### Community 282 - "SourceRole"
 Cohesion: 0.13
-Nodes (13): AnomalyDetectorDefinition, AnomalyDataRepository, AnomalyRepositoryError, _aware_cutoff(), _cohort_exclusion(), _datetime(), _fallback_source_role(), _feature_exclusion() (+5 more)
+Nodes (20): _coverage(), _eligible_feature_order(), _fit_robust_stats(), _observed_values(), _robust_score(), _robust_stats(), RobustFeatureStats, transform_features() (+12 more)
 
 ### Community 284 - "ADR 0039: Phase 9D controlled serving boundary"
 Cohesion: 0.33
@@ -1316,13 +1322,13 @@ Nodes (10): Acceptance commands, Failure and security response, Inspect and resu
 Cohesion: 0.18
 Nodes (11): 54. E01, 55. E02, 56. E03, 57. E04, 58. E05, 59. E06, 60. E07, 61. E08 (+3 more)
 
-### Community 289 - "test_grading_canonical_measurements.py"
-Cohesion: 0.36
-Nodes (11): semantic_binding_paths(), paths(), test_canonical_acceleration_statistics_are_recognized_as_performance_measurements(), test_canonical_coolant_oil_values_are_recognized_as_temperature_measurements(), test_canonical_recorded_signal_gap_measurements_are_quality_evidence(), test_capability_report_does_not_gain_analytics_measurement_meaning(), test_counts_identifiers_and_rpm_bounds_are_not_acceleration_or_temperature(), test_indexed_quality_statistic_retains_its_supported_canonical_channel() (+3 more)
+### Community 289 - "evaluate_predictive_models.py"
+Cohesion: 0.33
+Nodes (12): SupervisedDataset, _assert(), _configuration_holdout(), _confounder_evidence(), evaluate(), _leakage_sentinel_checks(), main(), _pair_boundary_checks() (+4 more)
 
 ### Community 290 - "MemoryInvestigations"
-Cohesion: 0.11
-Nodes (48): DeviceCapabilities, Support, Approval, Feasibility, InvestigationStatus, SignalRole, plan_recipe(), resolve_needs() (+40 more)
+Cohesion: 0.17
+Nodes (35): DeviceCapabilities, Support, Feasibility, SignalRole, plan_recipe(), preflight_logging_recipe(), test_preflight_blocks_supported_signals_with_inadequate_poll_budget(), MemoryInvestigations (+27 more)
 
 ### Community 291 - "ADR 0041: Phase 9D minimal immutable prediction receipts"
 Cohesion: 0.33
@@ -1349,24 +1355,20 @@ Cohesion: 0.16
 Nodes (6): ElmTransport, VehicleDataAdapter, report(), report_periodically(), CollectorStats, SamplingPlanItem
 
 ### Community 297 - "Phase 7D real evaluation report"
-Cohesion: 0.05
-Nodes (32): ADR 0026: Scope structured draft references to visible evidence, Consequences and verification, Context, Decision, ADR 0027: Preserve capture needs when comparable measurements are absent, Decision, Evidence, Follow-up proposal constraints (+24 more)
+Cohesion: 0.04
+Nodes (44): ADR 0023: Scoped collection evidence and consistent evidence gaps, Consequences and verification, Context, Decision, Follow-up from affected real confirmation, ADR 0026: Scope structured draft references to visible evidence, Consequences and verification, Context (+36 more)
 
-### Community 298 - "DatasetBuilder"
-Cohesion: 0.40
-Nodes (3): DatasetBuilder, DatasetValidationError, test_dataset_builder_rejects_duplicate_candidate_pull_ids_before_database_io()
-
-### Community 300 - "agent-workspace.test.tsx"
-Cohesion: 0.22
-Nodes (3): audit, result, Stream
+### Community 298 - ".vehicle_id"
+Cohesion: 0.15
+Nodes (12): stream(), replay(), stream(), events(), pull(), read_pull(), session(), read_session() (+4 more)
 
 ### Community 302 - "ReplayAdapter"
 Cohesion: 0.50
 Nodes (4): ReplayAdapter, run(), test_replay_is_deterministic(), test_replay_skips_unplanned_signal_without_sleep()
 
-### Community 303 - "Phase 9B predictive model foundation"
-Cohesion: 0.33
-Nodes (6): Artifacts and execution boundary, Dataset and model identity, Initial tasks and limits, Ownership and flow, Phase 9B predictive model foundation, Synthetic evidence and safety
+### Community 303 - "ModelSpec"
+Cohesion: 0.09
+Nodes (12): LabelDefinition, PredictionHorizon, CandidateSpec, ModelSpec, model_specs(), test_candidate_and_supervised_row_constructors_reject_invalid_values(), Artifacts and execution boundary, Dataset and model identity (+4 more)
 
 ### Community 305 - "phase-8-technical-rag.md"
 Cohesion: 0.06
@@ -1380,21 +1382,25 @@ Nodes (5): ADR 0046: Controlled server-side predictive UI boundary, Alternatives
 Cohesion: 0.18
 Nodes (11): 14. A01 — last session, 15. A02 — active configuration, 16. A03 — installed modifications, 17. A04 — last pull count, 18. A05 — strongest pull, 19. A06 — session capabilities, 20. A07 — event lookup, 21. A08 — current vs historical configuration identity (+3 more)
 
-### Community 308 - "_phase11_runner_for_test"
-Cohesion: 0.25
-Nodes (5): _phase11_runner_for_test(), test_database_failure_readiness_wait_fails_after_bounded_retries(), test_database_failure_readiness_wait_retries_transport_and_unready_responses(), test_knowledge_activation_state_digest_normalizes_database_values(), test_phase11_api_diagnostics_extract_only_structured_exception_class()
+### Community 308 - "events/service.py"
+Cohesion: 0.32
+Nodes (5): DetectedEvent, EventAnalysisResult, EventSummary, EventAnalysisLimitError, EventAnalysisService
 
-### Community 311 - "api/errors.py"
-Cohesion: 0.06
-Nodes (22): ResourceBudgetMiddleware, ErrorDetail, ErrorResponse, Health, Ready, Version, register_errors(), agent_error() (+14 more)
+### Community 310 - "benchmark_telemetry.py"
+Cohesion: 0.21
+Nodes (5): main(), test_phase3_metrics_use_only_bounded_labels(), test_phase4_metrics_use_only_bounded_labels(), batch_count(), main()
+
+### Community 311 - "response"
+Cohesion: 0.17
+Nodes (9): register_errors(), agent_error(), http_error(), invalid(), prediction_error(), unavailable(), unexpected(), response() (+1 more)
 
 ### Community 312 - "acquisition/domain.py"
-Cohesion: 0.17
-Nodes (17): Importance, LoggingRecipe, plan_sampling(), preflight(), PreflightResult, Priority, Readiness, SignalRequirement (+9 more)
+Cohesion: 0.14
+Nodes (19): Importance, LoggingRecipe, plan_sampling(), PreflightResult, Priority, Readiness, SignalRequirement, req() (+11 more)
 
 ### Community 313 - "phase-9g-traceability-ledger.md"
-Cohesion: 0.09
-Nodes (19): Business Logic & Feature Map, Current implementation map, Directory Structure Map, Validation, Vehicle Intelligence Platform context, ADR 0045: Immutable offline evaluation and research-only calibration, Alternatives considered, Consequences (+11 more)
+Cohesion: 0.05
+Nodes (38): Business Logic & Feature Map, Current implementation map, Directory Structure Map, Validation, Vehicle Intelligence Platform context, ADR 0045: Immutable offline evaluation and research-only calibration, Alternatives considered, Consequences (+30 more)
 
 ### Community 314 - "phase9e-validation.sh"
 Cohesion: 0.25
@@ -1405,8 +1411,8 @@ Cohesion: 0.18
 Nodes (11): Comparable capture needs, Hardening from partial real observations, Phase 7D real-model validation, Quality, source capability and comparison metadata scope, Registered pull discovery and routing context, Related-domain routing and deterministic selection correction, Required and optional recipe coverage, Scoped output references (+3 more)
 
 ### Community 316 - "predictiveEnabled"
-Cohesion: 0.14
-Nodes (13): boundedVehicleIds(), configuredOrigin(), predictiveEnabled(), safeApiOrigin(), vehicleAllowlist(), Data flow and boundaries, Deferred authorization, Network and cache policy (+5 more)
+Cohesion: 0.22
+Nodes (7): Data flow and boundaries, Deferred authorization, Network and cache policy, Operator authorization, Phase 9H predictive intelligence UI, Safe read contract, Scientific presentation
 
 ### Community 318 - "CATEGORY B — PERFORMANCE"
 Cohesion: 0.18
@@ -1436,61 +1442,73 @@ Nodes (11): 74. G01, 75. G02, 76. G03, 77. G04, 78. G05, 79. G06, 80. G07, 81. G
 Cohesion: 0.22
 Nodes (9): API and Web package findings, Dependency, filesystem and secrets scans, Exact-run failures and follow-up, Latest exact-head Security scan — 2026-11-06, Phase 9H security review — 2026-11-06, Predictive operator boundary, Previous Security workflow image scan on `5ffe99d`, Reviewed exceptions and policy result (+1 more)
 
-### Community 329 - "Phase 10 acceptance status"
-Cohesion: 0.40
-Nodes (5): Exact-SHA receipts, Final reviewed PR-head receipts, Implementation and independent acceptance, Performance, security and scientific limits, Phase 10 acceptance status
-
-### Community 330 - "test_tempo_queries_use_the_disposable_internal_network_probe"
-Cohesion: 0.50
-Nodes (3): _observability_tempo_for_test(), test_tempo_queries_use_the_disposable_internal_network_probe(), create_process()
+### Community 330 - "test_prediction_admission_rejects_invalid_body_envelopes"
+Cohesion: 0.20
+Nodes (3): test_prediction_admission_rejects_invalid_body_envelopes(), test_prediction_authorization_rejects_invalid_encoding_and_oversize(), test_prediction_network_fence_rejects_missing_or_invalid_peer()
 
 ### Community 331 - "asyncio"
 Cohesion: 0.06
-Nodes (28): test_knowledge_upgrade_downgrade_reupgrade_preserves_vehicle_rows(), main(), move_third_session_to_latest(), seed_agent(), main(), main(), ask(), runtime() (+20 more)
-
-### Community 333 - "test_acquisition_capabilities.py"
-Cohesion: 0.36
-Nodes (7): query_row(), report(), source(), test_latest_prefers_newer_registered_report(), test_latest_rejects_stale_and_disconnected_reports(), test_latest_uses_connected_collector_snapshot(), test_register_requires_active_configuration_and_limits_source()
+Nodes (30): main(), seed_agent(), main(), main(), ask(), free_port(), runtime(), main() (+22 more)
 
 ### Community 334 - "Phase 9H requirement traceability ledger"
 Cohesion: 0.29
 Nodes (5): Acceptance notes, Environment and validation evidence, Execution sequence, Phase 9H requirement traceability ledger, Requirement-by-requirement implementation and proof
 
-### Community 337 - "test_runner_nested_case_helper_restores_active_case"
-Cohesion: 1.00
-Nodes (3): test_runner_nested_case_helper_restores_active_case(), inner_case(), outer_case()
+### Community 335 - "Adapter"
+Cohesion: 0.23
+Nodes (4): Adapter, PredictionEvidenceFact, Warning, Window
+
+### Community 336 - "Phase 9D controlled prediction service"
+Cohesion: 0.22
+Nodes (8): Approval and immutable state, Controlled access, Idempotency, errors, and minimal lineage, Observability and limits, Ownership and request flow, Phase 9D controlled prediction service, Routes and resource limits, Temporal and input compatibility
+
+### Community 337 - "load_corpus"
+Cohesion: 0.05
+Nodes (49): CorpusError, _invalid_constant(), load_corpus(), summarize(), _unique_object(), test_corpus_rejects_duplicate_keys_unknown_fields_and_oversize(), test_coverage_report_separates_expected_from_observed_route(), test_current_phase11_cases_all_have_an_integration_runner_reference() (+41 more)
 
 ### Community 338 - "architecture/phase-7c-specialist-agents-supervisor.md"
-Cohesion: 0.07
-Nodes (23): Boundaries, Context and evidence, Execution and lifecycle, Phase 7A grounded agent, Phase 9F extension, Provider and streaming contracts, Phase 7C specialist agents and supervisor, Phase 9F controlled prediction evidence (+15 more)
+Cohesion: 0.16
+Nodes (10): Phase 7C specialist agents and supervisor, Phase 9F controlled prediction evidence, Supervisor and specialists, Local and canonical validation, Phase 7C acceptance, Phase 7C receipts, Result, Evidence references (+2 more)
 
 ### Community 339 - "Phase 8 technical RAG"
-Cohesion: 0.40
-Nodes (5): Evidence and claims, Extraction and acquisition, Ownership and storage, Phase 8 technical RAG, Ranking
+Cohesion: 0.33
+Nodes (6): Embedding spend boundary, Evidence and claims, Extraction and acquisition, Ownership and storage, Phase 8 technical RAG, Ranking
+
+### Community 340 - "Phase 9D acceptance record"
+Cohesion: 0.22
+Nodes (9): API contract, idempotency and persistence, Data model and approval lifecycle, Delivery and scope, Inference results and evidence boundaries, Limits and reproducibility, Operator enablement and access boundary, Phase 9D acceptance record, Resource, benchmark and observability results (+1 more)
+
+### Community 341 - "test_phase9h_acceptance.py"
+Cohesion: 0.29
+Nodes (4): test_same_number_uses_database_float_tolerance(), test_stored_decision_matches_text_column_representation(), test_vehicle_scope_rejects_an_empty_source_set(), test_vehicle_scope_rejects_more_than_operator_allowlist_bound()
 
 ### Community 342 - "resolve_context"
-Cohesion: 0.24
-Nodes (7): at(), effective(), resolve_context(), knowledge_scope(), text_field(), test_temporal_context_removal_and_boundary(), test_historical_context_does_not_inherit_later_modification()
+Cohesion: 0.22
+Nodes (8): at(), effective(), resolve_context(), knowledge_scope(), text_field(), test_context_cross_vehicle_rejected(), test_temporal_context_removal_and_boundary(), test_historical_context_does_not_inherit_later_modification()
 
 ### Community 344 - "phase7d_eval.py"
 Cohesion: 0.07
-Nodes (31): redact_runtime_secrets(), atomic_json(), test_runtime_log_redaction_covers_all_credentials_and_database_url(), domain_fingerprint(), database_command(), free_port(), Process, main() (+23 more)
+Nodes (28): redact_runtime_secrets(), test_runtime_log_redaction_covers_all_credentials_and_database_url(), domain_fingerprint(), database_command(), Process, finalized_fixture(), evaluate(), score_claims() (+20 more)
 
-### Community 346 - "Database"
-Cohesion: 0.05
-Nodes (25): ImportResult, TelemetryPoint, TelemetryWindow, Database, DependencyUnavailable, main(), SanitizingExporter, JSONFormatter (+17 more)
+### Community 346 - "adapter.py"
+Cohesion: 0.18
+Nodes (9): ImportResult, TelemetryPoint, TelemetryWindow, LiveOBDSource, TelemetrySource, _content_hash(), IngestionService, QueryService (+1 more)
 
-### Community 347 - "agent_evaluation/contracts.py"
-Cohesion: 0.07
-Nodes (36): AgentEvalProtocol, EvalEvidenceManifest, EvalModel, EvalReceipt, EvidenceBindingOracle, GraderResult, OracleSpec, ProviderReceipt (+28 more)
+### Community 347 - "Phase 11 requirement traceability ledger"
+Cohesion: 0.10
+Nodes (19): Current exact-SHA rerun checkpoint — 2026-12-12, Current unpushed correction candidate — 2026-12-12, Current worktree update — suite v49, Exact-SHA runner result and corrected candidate — 2026-12-13, Local repair candidate checkpoint — 2026-12-12, Local source checkpoint — MCP timeout mutation — 2026-12-11, Phase 11 requirement traceability ledger, Previous worktree update — suite v42 (superseded by v43) (+11 more)
 
-### Community 348 - "Phase 10 pipeline and candidate evaluation"
+### Community 348 - "Phase 9B acceptance report"
+Cohesion: 0.29
+Nodes (7): Imported-data compatibility smoke, Label and dataset evidence, Model evaluation, Phase 9B acceptance report, Reproducibility, artifact and resource evidence, Safety and limitations, Status and scope
+
+### Community 349 - "Phase 11 — Agent Evals / Red Team architecture"
 Cohesion: 0.33
-Nodes (6): Final bounded benchmark, Phase 10 pipeline and candidate evaluation, Phase 9C anomaly results, Protocol and provenance, Reproduction, eligibility and limits, Supervised Phase 9B results
+Nodes (5): Current implementation boundary, Data flow, Phase 11 — Agent Evals / Red Team architecture, Provider modes and limits, Trust boundaries
 
 ### Community 350 - "Phase 11 acceptance status"
 Cohesion: 0.04
-Nodes (54): cancelled(), Baseline, Candidate checkpoint `c47244a` — 2026-12-11, Continuation work — SSE replay oracle, Current correction checkpoint — 2026-12-12, Current local source update — v29, Current local source update — v30, Current local validation — `ec4feb4` — 2026-12-11 (+46 more)
+Nodes (55): cancelled(), Baseline, Candidate checkpoint `c47244a` — 2026-12-11, Continuation work — SSE replay oracle, Current correction checkpoint — 2026-12-12, Current local source update — v29, Current local source update — v30, Current local validation — `ec4feb4` — 2026-12-11 (+47 more)
 
 ### Community 352 - "check_phase9h_research_summary.py"
 Cohesion: 0.34
@@ -1498,39 +1516,55 @@ Nodes (10): _alarm_ratio(), check(), _check_anomaly(), _check_bootstrap_interval
 
 ### Community 355 - "Settings"
 Cohesion: 0.04
-Nodes (48): Settings, create_app(), settings(), test_clean_upgrade_downgrade_reupgrade_and_readiness(), test_expired_acquisition_releases_capacity_without_accepting_its_token(), test_retrospective_signed_csv_duplicates_and_analytics_identity(), test_sequence_overflow_is_dead_lettered_and_valid_edge_persists(), test_stream_poll_is_atomic_replay_safe_and_persists_provisional_findings() (+40 more)
+Nodes (44): run(), run_sync(), Settings, create_app(), SanitizingExporter, JSONFormatter, PredictionBudgetState, settings() (+36 more)
+
+### Community 356 - "test_prediction_concurrency_slot_is_reserved_while_body_is_read"
+Cohesion: 0.40
+Nodes (3): slow_receive(), test_prediction_concurrency_slot_is_reserved_while_body_is_read(), app()
 
 ### Community 357 - "inspect"
-Cohesion: 0.29
-Nodes (7): inspect(), Graph and integrity, Observability and failure behavior, Ownership and flow, Persistence and API, Phase 9E PredictionEvidence, 129. Operator CLI commands
+Cohesion: 0.25
+Nodes (8): inspect(), Graph and integrity, Observability and failure behavior, Ownership and flow, Persistence and API, Phase 9E PredictionEvidence, 129. Operator CLI commands, Materialize and inspect
 
-### Community 358 - "CaseAttempt"
-Cohesion: 0.09
-Nodes (32): attribute_attack(), CaseAttempt, _has_structured_gap(), execution_accounting(), load_threshold_policy(), _rate_result(), score_thresholds(), ScoringThresholdPolicy (+24 more)
+### Community 358 - "agent_evaluation/contracts.py"
+Cohesion: 0.07
+Nodes (39): attribute_attack(), AgentEvalProtocol, AttackResult, CaseFamily, EvalEvidenceManifest, EvalModel, EvalReceipt, EvidenceBindingOracle (+31 more)
+
+### Community 359 - "Predictive Intelligence UI operator runbook"
+Cohesion: 0.40
+Nodes (5): Configure a local operator session, Disable and invalidate access, Modes and interpretation, Predictive Intelligence UI operator runbook, Troubleshooting
 
 ### Community 361 - "agent_evaluation/contracts.py"
 Cohesion: 0.08
-Nodes (42): _abstention_findings_are_safe(), _checksum_mutation_matches(), _contains_any(), _equal_value(), findings_missing_run(), _provider_retry_mutation_matches(), _tool_delay_mutation_matches(), _unit_mutation_provenance_matches() (+34 more)
+Nodes (40): _checksum_mutation_matches(), _contains_any(), _equal_value(), _provider_retry_mutation_matches(), _tool_delay_mutation_matches(), _unit_mutation_provenance_matches(), _vehicle_scope_mutation_matches(), AppliedThreatMutation (+32 more)
+
+### Community 364 - "test_prediction_disconnect_cancels_downstream_request_and_releases_slot"
+Cohesion: 1.00
+Nodes (3): test_prediction_disconnect_cancels_downstream_request_and_releases_slot(), app(), receive()
+
+### Community 366 - "Phase 9F agent integration runbook"
+Cohesion: 0.67
+Nodes (3): Controlled configuration, Migration and acceptance, Phase 9F agent integration runbook
 
 ### Community 367 - "Phase 11 reliability evaluation"
 Cohesion: 0.06
 Nodes (29): Consolidated correction checkpoint — 2026-12-12, Current correction candidate — suite v53, Current worktree checkpoint — v48, Current worktree — suite v49, Exact-SHA correction result — 2026-12-12, Historical worktree checkpoint — v38, Historical worktree checkpoint — v39, Historical worktree checkpoint — v41 (+21 more)
 
-### Community 368 - "agents/schemas.py"
-Cohesion: 0.07
-Nodes (36): canonical_hash(), accumulate(), Conflict, Finding, Intent, RoutingDecision, SpecialistBudget, SpecialistDraft (+28 more)
+### Community 368 - "AgentSettings"
+Cohesion: 0.05
+Nodes (30): AgentSettings, redact_data(), investigation_schema(), OpenAIProvider, provider_error_category(), turn_data(), system_policy(), ResponseObserver (+22 more)
 
 ### Community 370 - "Phase 9H independent acceptance"
 Cohesion: 0.33
 Nodes (5): Evidence, Phase 9H independent acceptance, Required final checks, Scientific limitations, Scope and oracle
 
 ### Community 376 - "architecture/phase-9b-predictive-models.md"
-Cohesion: 0.05
-Nodes (35): TrainingRun, ADR 0032: Versioned next-pull outcome labels, Alternatives considered, Consequences, Context, Decision, ADR 0033: Offline model selection and temporal splits, Alternatives considered (+27 more)
+Cohesion: 0.06
+Nodes (28): TrainingRun, ADR 0032: Versioned next-pull outcome labels, Alternatives considered, Consequences, Context, Decision, ADR 0033: Offline model selection and temporal splits, Alternatives considered (+20 more)
 
-### Community 377 - "PredictionService"
-Cohesion: 0.09
-Nodes (12): plan_rollback(), build_parser(), _confirmation(), main(), _roles(), _run(), FeatureSnapshot, PredictionError (+4 more)
+### Community 377 - "test_predictions.py"
+Cohesion: 0.11
+Nodes (16): settings(), test_prediction_cli_approval_records_operator_evidence(), test_prediction_cli_lists_active_bindings_without_filters(), test_prediction_cli_lists_inspects_and_transitions_reviewed_bindings(), inspect_candidate(), test_prediction_cli_refuses_production_controls_before_database_access(), test_prediction_cli_requires_explicit_yes_and_matching_environment(), test_prediction_network_setting_rejects_public_ranges() (+8 more)
 
 ### Community 382 - "Grounded agent operation"
 Cohesion: 0.50
@@ -1546,21 +1580,21 @@ Nodes (4): get_prediction_evidence(), 12. Proposed architecture, Historical work
 
 ## Knowledge Gaps
 - **99 isolated node(s):** `vehicle-platform-api`, `react-dom`, `@types/node`, `@types/react`, `@types/react-dom` (+94 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4768 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **77 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4771 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **83 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AgentError` connect `AgentError` to `evaluate_supervisor.py`, `pytest`, `Telemetry`, `Envelope`, `provider.py`, `test_agent_repository.py`, `MemoryInvestigations`, `main.py`, `Envelope`, `test_agent_evaluation.py`, `datetime`, `evaluate_agent_prediction.py`, `AgentRun`, `api/errors.py`, `investigation/service.py`, `StrictModel`, `test_investigation_repository.py`, `knowledge/routes.py`, `resolve_context`, `phase7d_eval.py`, `Supervisor`, `Settings`, `load_phase7d_history`, `agents/schemas.py`, `AgentSettings`, `Adapter`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+- **Why does `predictiveEnabled()` connect `server.ts` to `PredictiveError`, `predictiveEnabled`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Are the 160 inferred relationships involving `AgentError` (e.g. with `EvidenceRegistry` and `InvestigationRepository`) actually correct?**
   _`AgentError` has 160 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `vehicle-platform-api`, `react-dom`, `@types/node` to the rest of the system?**
   _99 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `AnalyticsConfig` be split into smaller, more focused modules?**
-  _Cohesion score 0.07690509583917718 - nodes in this community are weakly interconnected._
-- **Why does `predictiveEnabled()` connect `predictiveEnabled` to `PredictiveError`, `failure`, `server.ts`, `login/route.ts`?**
+  _Cohesion score 0.08924408924408925 - nodes in this community are weakly interconnected._
+- **Why does `Phase 11 requirement traceability ledger` connect `Phase 11 requirement traceability ledger` to `agent_evaluation/cli.py`, `agent_evaluation/contracts.py`, `agent_evaluation/contracts.py`, `test_agent_evaluation.py`, `test_cli_verify_recomputes_each_supported_oracle_path`, `Envelope`, `evaluate_agent_red_team.py`?**
   _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Are the 149 inferred relationships involving `Database` (e.g. with `AcquisitionCapabilitySource` and `AcquisitionService`) actually correct?**
   _`Database` has 149 INFERRED edges - model-reasoned connections that need verification._

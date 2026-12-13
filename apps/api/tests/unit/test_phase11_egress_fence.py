@@ -6,7 +6,6 @@ import os
 import subprocess
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[4]
 FENCE_HELPER = ROOT / "scripts/lib/phase11-egress-fence.sh"
 
@@ -18,8 +17,7 @@ def test_phase11_fence_preserves_only_established_runner_egress(tmp_path: Path) 
     for executable in ("iptables", "ip6tables"):
         stub = fake_bin / executable
         stub.write_text(
-            "#!/usr/bin/env bash\n"
-            'printf "%s %s\\n" "${0##*/}" "$*" >> "$FIREWALL_TEST_LOG"\n',
+            '#!/usr/bin/env bash\nprintf "%s %s\\n" "${0##*/}" "$*" >> "$FIREWALL_TEST_LOG"\n',
             encoding="utf-8",
         )
         stub.chmod(0o755)
@@ -27,9 +25,10 @@ def test_phase11_fence_preserves_only_established_runner_egress(tmp_path: Path) 
     environment = os.environ.copy()
     environment["PATH"] = f"{fake_bin}:{environment['PATH']}"
     environment["FIREWALL_TEST_LOG"] = str(command_log)
-    subprocess.run(
+    # The shell text is fixed; PATH resolves only the firewall stubs created above.
+    subprocess.run(  # noqa: S603 - fixed shell command and controlled temporary fixtures.
         [
-            "bash",
+            "/usr/bin/bash",
             "-c",
             "set -euo pipefail; "
             'source "$1"; '

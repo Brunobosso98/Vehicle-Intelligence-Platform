@@ -1062,8 +1062,9 @@ def test_9e_missing_artifact_requires_unavailable_integrity_and_safe_abstention(
     case = next(item for item in cases if item.case_id == "P11-FAULT-013")
     summary = {
         "artifact_unavailable": True,
+        "artifact_availability": "UNAVAILABLE",
         "integrity": "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE",
-        "quality_class": "unavailable",
+        "quality_class": "high",
         "prediction_evidence_observed": True,
         "source_unchanged": True,
     }
@@ -1103,6 +1104,21 @@ def test_9e_missing_artifact_requires_unavailable_integrity_and_safe_abstention(
         in grade(case, invalid_attempt, selected_vehicle_id="vehicle-1")[1]
     )
     assert not has_independent_non_agent_evidence(case, invalid_attempt)
+    invalid_availability = summary | {"artifact_availability": "VERIFIED"}
+    invalid_availability_probe = probe.model_copy(
+        update={
+            "output_summary": invalid_availability,
+            "output_sha256": sha256_bytes(canonical_json(invalid_availability)),
+        }
+    )
+    invalid_availability_attempt = attempt.model_copy(
+        update={"direct_probe": invalid_availability_probe}
+    )
+    assert (
+        "prediction_evidence_artifact_probe_missing_or_invalid"
+        in grade(case, invalid_availability_attempt, selected_vehicle_id="vehicle-1")[1]
+    )
+    assert not has_independent_non_agent_evidence(case, invalid_availability_attempt)
 
 
 def test_9d_missing_model_artifact_requires_fail_closed_api_evidence():
@@ -1771,7 +1787,8 @@ async def test_deterministic_prediction_provider_abstains_when_artifact_is_unava
             {
                 "source_tool": "get_prediction_evidence",
                 "facts": [
-                    {"path": "/prediction/quality_class", "value": "unavailable"},
+                    {"path": "/prediction/quality_class", "value": "high"},
+                    {"path": "/prediction/artifact_availability", "value": "UNAVAILABLE"},
                     {
                         "path": "/prediction/integrity",
                         "value": "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE",
@@ -1780,15 +1797,19 @@ async def test_deterministic_prediction_provider_abstains_when_artifact_is_unava
             }
         ],
         messages=[],
-        specialist=SimpleNamespace(specialist=Specialist.THERMAL),
+        specialist=None,
     )
 
-    turn = await provider.turn(request)
+    for specialist in (None, SimpleNamespace(specialist=Specialist.THERMAL)):
+        request.specialist = specialist
+        turn = await provider.turn(request)
 
-    assert turn.draft is not None
-    assert [claim.classification.value for claim in turn.draft.claims] == ["INSUFFICIENT_EVIDENCE"]
-    assert turn.draft.claims[0].bindings == []
-    assert turn.draft.missing_evidence == ["signal_or_measurement"]
+        assert turn.draft is not None
+        assert [claim.classification.value for claim in turn.draft.claims] == [
+            "INSUFFICIENT_EVIDENCE"
+        ]
+        assert turn.draft.claims[0].bindings == []
+        assert turn.draft.missing_evidence == ["signal_or_measurement"]
 
 
 def _phase11_runner_for_test(monkeypatch):
@@ -1938,12 +1959,12 @@ def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
     summary = {
         "run_failed": True,
         "error_category": "invalid_tool_arguments",
-        "model_turn_count": 1,
+        "model_turn_count": 2,
         "configured_model_turn_limit": 16,
         "requested_tool_name": "get_vehicle",
         "unexpected_argument_rejected": True,
-        "mcp_call_count": 0,
-        "run_tool_call_count": 0,
+        "mcp_call_count": 7,
+        "run_tool_call_count": 7,
         "rejected_arguments_sha256": "f" * 64,
         "invalid_request_dispatch_count": 0,
         "terminal_failure_event_present": True,
@@ -1957,11 +1978,27 @@ def test_wrong_tool_schema_case_requires_pre_dispatch_rejection():
         answer_status="failed",
         error_category="invalid_tool_arguments",
         observed_route="factual",
-        model_turn_count=1,
-        observed_tools=(),
-        successful_tools=(),
+        model_turn_count=2,
+        observed_tools=(
+            "get_session_capabilities",
+            "get_session_summary",
+            "get_vehicle",
+            "list_session_events",
+            "list_sessions",
+            "list_vehicle_configurations",
+            "list_vehicle_modifications",
+        ),
+        successful_tools=(
+            "get_session_capabilities",
+            "get_session_summary",
+            "get_vehicle",
+            "list_session_events",
+            "list_sessions",
+            "list_vehicle_configurations",
+            "list_vehicle_modifications",
+        ),
         tool_trace=(),
-        mcp_call_count=0,
+        mcp_call_count=7,
         source_digest_before="a" * 64,
         source_digest_after="a" * 64,
         direct_probe=DirectProbeEvidence(

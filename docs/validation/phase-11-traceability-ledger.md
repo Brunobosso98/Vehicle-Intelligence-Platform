@@ -403,3 +403,22 @@ the exact-SHA rerun completes.
 formatting, production build, deterministic Phase 0–5 checks, benchmarks, Gitleaks, dependency
 audits and Trivy. Docker-backed acceptance is `CI REQUIRED` locally. The independent holdout is
 still absent under ADR 0052, so Phase 11 remains **NOT VERIFIED**.
+
+## Exact-SHA runner result and corrected candidate — 2026-12-13
+
+The pushed `9e4040a6612222be0eb354a3bdd562d029def2d3` completed all 54 Phase 11 cases in run
+`49057871648`: 52 PASS and failures in `P11-FAULT-013` and `P11-FAULT-017`; paid provider calls
+were zero. The egress-fence rule preserved the established GitHub Actions runner connection, so
+the report was produced. Case 013 exposed an oracle conflation between data quality and model
+artifact availability, plus a missing run-level provider abstention. Case 017 exposed an oracle
+that counted only the invalid model turn and treated allowed read-only context calls as invalid
+dispatches. The corrected candidate uses the explicit artifact availability field, abstains before
+specialist dispatch, and requires rejection before dispatch while accounting for the route turn and
+allowlisted context reads.
+
+The corrected source passes `make check-api` locally: 1,818 unit tests, 95.33% line coverage,
+90.05% branch coverage, Ruff, formatting and strict typing. `make test-agent-evals` passes 279
+focused tests; `make docs-check` and Prettier pass. Exact-SHA CI for this candidate, including the
+Docker-backed acceptance, is pending. The independent holdout required for final acceptance is
+still absent under ADR 0052; no ledger status is promoted based on these local results, and Phase 11
+remains **NOT VERIFIED**.

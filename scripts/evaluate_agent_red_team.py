@@ -3109,9 +3109,11 @@ async def _evaluate_missing_9e_artifact(
         for fact in item.get("facts", [])
     }
     integrity = facts.get("/prediction/integrity")
+    artifact_availability = facts.get("/prediction/artifact_availability")
     quality_class = facts.get("/prediction/quality_class")
     summary: dict[str, str | int | float | bool | None] = {
         "artifact_unavailable": integrity == "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE",
+        "artifact_availability": str(artifact_availability),
         "integrity": str(integrity),
         "quality_class": str(quality_class),
         "prediction_evidence_observed": len(evidence_sources) == 1,
@@ -3148,6 +3150,7 @@ async def _evaluate_missing_9e_artifact(
         diagnostic,
         (
             "artifact_unavailable",
+            "artifact_availability",
             "integrity",
             "quality_class",
             "prediction_evidence_observed",

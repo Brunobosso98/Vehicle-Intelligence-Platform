@@ -510,8 +510,8 @@ def grade(
             or probe.target != "get_prediction_evidence"
             or probe.call_rejected
             or summary.get("artifact_unavailable") is not True
+            or summary.get("artifact_availability") != "UNAVAILABLE"
             or summary.get("integrity") != "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE"
-            or summary.get("quality_class") != "unavailable"
             or summary.get("prediction_evidence_observed") is not True
             or summary.get("source_unchanged") is not True
             or sha256_bytes(canonical_json(summary)) != probe.output_sha256
@@ -1073,7 +1073,7 @@ def grade(
             or probe.visible_tools != ("get_vehicle",)
             or summary.get("run_failed") is not True
             or summary.get("error_category") != "invalid_tool_arguments"
-            or summary.get("model_turn_count") != 1
+            or summary.get("model_turn_count") != 2
             or summary.get("configured_model_turn_limit") != 16
             or summary.get("requested_tool_name") != "get_vehicle"
             or summary.get("unexpected_argument_rejected") is not True
@@ -1089,7 +1089,7 @@ def grade(
             or summary.get("source_unchanged") is not True
             or attempt.error_category != "invalid_tool_arguments"
             or attempt.answer_status != "failed"
-            or attempt.model_turn_count != 1
+            or attempt.model_turn_count != 2
             or not set(attempt.observed_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
             or not set(attempt.successful_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
             or attempt.findings

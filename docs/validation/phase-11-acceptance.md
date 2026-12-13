@@ -1144,3 +1144,25 @@ passed before the final repository error-normalization change: 1,816 API tests a
 140 Web tests, build, contracts, docs, deterministic Phase 0–5 checks, benchmarks and cloud security.
 Final-source docs and Prettier checks are being rerun. This repair has not yet been sent to CI and is
 not a Phase 11 acceptance result.
+
+## Exact-SHA runner result and corrected candidate — 2026-12-13
+
+On pushed SHA `9e4040a6612222be0eb354a3bdd562d029def2d3`, Phase 11 run `49057871648` completed all
+54 cases: 52 PASS and two assertion failures (`P11-FAULT-013` and `P11-FAULT-017`), with zero paid
+provider calls. The egress-fence correction kept the hosted runner connected and the job uploaded
+its report. The failure in 013 came from grading data `quality_class` as if it described artifact
+availability, and the deterministic provider did not abstain on the run-level path before
+specialist selection. The failure in 017 came from requiring one total model turn and zero context
+tool reads; the observed run had one route turn, one rejected invalid turn, and seven authorized
+read-only context calls, with zero dispatches of the invalid request.
+
+The local correction checks the explicit `artifact_availability=UNAVAILABLE` field and matching
+integrity state, adds fail-safe abstention before specialist dispatch, and grades 017 against the
+two model turns and allowlisted context reads while requiring the invalid request dispatch count to
+remain zero. `make check-api` passes on this candidate: 1,818 tests, 95.33% line coverage and 90.05%
+branch coverage, Ruff, formatting, and strict typing. The focused Phase 11 run and documentation
+checks also pass: `make test-agent-evals` has 279 passing tests, `make docs-check` passes, and
+Prettier accepts both updated documents. The exact-SHA quality job for 9e failed at Ruff/Bandit
+before tests; the local format and security-lint corrections are included in this candidate. The
+new exact-SHA CI and Docker validation are pending. The independent holdout is still absent under
+ADR 0052, so Phase 11 remains **NOT VERIFIED**.

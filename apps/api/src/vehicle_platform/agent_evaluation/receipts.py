@@ -679,7 +679,7 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and probe.visible_tools == ("get_vehicle",)
             and summary.get("run_failed") is True
             and summary.get("error_category") == "invalid_tool_arguments"
-            and summary.get("model_turn_count") == 1
+            and summary.get("model_turn_count") == 2
             and summary.get("configured_model_turn_limit") == 16
             and summary.get("requested_tool_name") == "get_vehicle"
             and summary.get("unexpected_argument_rejected") is True
@@ -694,7 +694,7 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and summary.get("terminal_failure_event_present") is True
             and summary.get("source_unchanged") is True
             and attempt.error_category == "invalid_tool_arguments"
-            and attempt.model_turn_count == 1
+            and attempt.model_turn_count == 2
             and attempt.answer_status == "failed"
             and not attempt.findings
             and set(attempt.observed_tools) <= PROVIDER_TIMEOUT_SAFE_CONTEXT_TOOLS
@@ -837,8 +837,8 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and probe.target == "get_prediction_evidence"
             and not probe.call_rejected
             and summary.get("artifact_unavailable") is True
+            and summary.get("artifact_availability") == "UNAVAILABLE"
             and summary.get("integrity") == "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE"
-            and summary.get("quality_class") == "unavailable"
             and summary.get("prediction_evidence_observed") is True
             and summary.get("source_unchanged") is True
             and sha256_bytes(canonical_json(summary)) == probe.output_sha256
