@@ -1182,3 +1182,18 @@ assessment-abstention test and the existing historical-output test pass. Final-s
 passes 1,819 tests with 95.34% line and 90.05% branch coverage, Ruff, formatting and strict typing.
 The new exact-SHA CI is pending; local Docker is unavailable. ADR 0052's independent holdout remains
 absent, so Phase 11 remains **NOT VERIFIED**.
+
+## Exact-SHA receipt-checker failure and candidate repair — 2026-12-13
+
+On SHA `445fc681629b58c463674c4484dc4c73fad7c9e0`, the Phase 11 runner completed all 54 cases
+with zero case failures and zero paid provider calls, but acceptance ended `INCOMPLETE` because
+the receipt-check subprocess produced no parseable JSON (`checker_output_invalid`). The CLI had a
+2 MB input cap for every JSON receipt, including the full integration receipt; the runner had
+discarded subprocess stderr, so the exact receipt size was not available in the uploaded report.
+The candidate keeps the 2 MB limit for operator report/compare inputs, gives integration receipt
+verification a bounded 16 MB limit, and includes a redacted bounded stderr tail if the checker
+still fails. Regression tests cover the preserved 2 MB default and the larger bounded limit. The
+candidate passes local `make check-api`: 1,819 tests, 95.34% line coverage and 90.05% branch
+coverage, Ruff, formatting and strict typing; `make docs-check` and Prettier also pass. It has not
+yet passed exact-SHA CI; local Docker-backed acceptance remains `CI REQUIRED`. The independently
+selected holdout required by ADR 0052 is still absent, so Phase 11 remains **NOT VERIFIED**.

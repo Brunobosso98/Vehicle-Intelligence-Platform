@@ -4134,9 +4134,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/cli.py": {
-    "mtime": 1797096207.3220344,
-    "seen": 1797106561.7512825,
-    "ast_hash": "ef5a12ff56c01ec3f6d210ea523aaba5",
+    "mtime": 1797133885.1580155,
+    "seen": 1797134014.3031366,
+    "ast_hash": "6517388897fe49562b10e854742c1cab",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/contracts.py": {
@@ -4170,9 +4170,9 @@
     "semantic_hash": ""
   },
   "apps/api/tests/unit/test_agent_evaluation.py": {
-    "mtime": 1797131016.0900187,
-    "seen": 1797131385.5841393,
-    "ast_hash": "8d862a170efeb494d2c66f9da1310541",
+    "mtime": 1797134173.1140318,
+    "seen": 1797134345.3241484,
+    "ast_hash": "0ac31c26ab0d57853738260f2c284f38",
     "semantic_hash": ""
   },
   "evals/phase11/suite-v1.json": {
@@ -4182,9 +4182,9 @@
     "semantic_hash": ""
   },
   "scripts/evaluate_agent_red_team.py": {
-    "mtime": 1797130876.606017,
-    "seen": 1797131385.5844228,
-    "ast_hash": "43feaefc74e2f42df3bab30bf32209f6",
+    "mtime": 1797134052.1260242,
+    "seen": 1797134345.3244233,
+    "ast_hash": "8a87e63d8d1f965bbf7a6597eae04f1a",
     "semantic_hash": ""
   },
   "scripts/vehicle_agent_evals.py": {
@@ -4224,9 +4224,9 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-acceptance.md": {
-    "mtime": 1797132631.0339966,
-    "seen": 1797132661.4934468,
-    "ast_hash": "8f10aadfe96de86baf6e05f96aa9574f",
+    "mtime": 1797134320.5260031,
+    "seen": 1797134345.324749,
+    "ast_hash": "002721e0ab461e50a7bed0bf5ea99401",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-provider-caveats.md": {
@@ -4248,9 +4248,9 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-traceability-ledger.md": {
-    "mtime": 1797132631.0339966,
-    "seen": 1797132661.4934523,
-    "ast_hash": "71d2cbc5190216279c61ac3fd458adb5",
+    "mtime": 1797132847.342038,
+    "seen": 1797134014.3040633,
+    "ast_hash": "3e1a89dd8edcf6016f8e6ab4ab584d37",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/privacy.py": {

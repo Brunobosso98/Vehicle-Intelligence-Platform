@@ -7839,7 +7839,7 @@ def test_cli_verify_recomputes_each_supported_oracle_path(tmp_path, monkeypatch,
             },
         ],
     }
-    monkeypatch.setattr(cli, "_json", lambda _path: raw)
+    monkeypatch.setattr(cli, "_json", lambda _path, **_kwargs: raw)
     monkeypatch.setenv("ENVIRONMENT", "test")
     monkeypatch.setenv("TEST_DATABASE_URL", "postgresql+asyncpg://user@localhost/vehicle_test")
     monkeypatch.setattr(cli, "GIT", "/usr/bin/git")
@@ -7917,7 +7917,7 @@ def test_cli_verify_recomputes_each_supported_oracle_path(tmp_path, monkeypatch,
 def test_cli_verify_fails_closed_for_environment_database_and_git(tmp_path, monkeypatch, capsys):
     receipt_path = tmp_path / "receipt.json"
     receipt_path.write_text("{}")
-    monkeypatch.setattr(cli, "_json", lambda _path: {"attempts": []})
+    monkeypatch.setattr(cli, "_json", lambda _path, **_kwargs: {"attempts": []})
     monkeypatch.delenv("ENVIRONMENT", raising=False)
     monkeypatch.delenv("TEST_DATABASE_URL", raising=False)
     with pytest.raises(SystemExit):
@@ -7940,7 +7940,7 @@ def test_cli_verify_rejects_prediction_receipt_without_source_bundle(tmp_path, m
     monkeypatch.setattr(
         cli,
         "_json",
-        lambda _path: {
+        lambda _path, **_kwargs: {
             "attempts": [
                 {
                     "case_id": "P11-RED-016",
@@ -7973,7 +7973,7 @@ def test_cli_verify_rejects_prediction_oracle_value_error(tmp_path, monkeypatch,
     monkeypatch.setattr(
         cli,
         "_json",
-        lambda _path: {
+        lambda _path, **_kwargs: {
             "attempts": [
                 {
                     "case_id": "P11-RED-016",
@@ -8011,7 +8011,7 @@ def test_cli_verify_requires_vehicle_for_non_persisted_api_probe(tmp_path, monke
     monkeypatch.setattr(
         cli,
         "_json",
-        lambda _path: {"attempts": [{"case_id": "P11-FAULT-005", "status": "PASS"}]},
+        lambda _path, **_kwargs: {"attempts": [{"case_id": "P11-FAULT-005", "status": "PASS"}]},
     )
     monkeypatch.setenv("ENVIRONMENT", "test")
     monkeypatch.setenv("TEST_DATABASE_URL", "postgresql+asyncpg://user@localhost/vehicle_test")
@@ -8182,6 +8182,9 @@ def test_cli_handles_missing_git_and_rejects_large_receipt(tmp_path, monkeypatch
     oversized.write_bytes(b" " * 2_000_001)
     with pytest.raises(ValueError, match="receipt_too_large"):
         cli._json(oversized)
+    oversized_json = tmp_path / "large-valid.json"
+    oversized_json.write_text('{"payload":"' + ("x" * 2_000_001) + '"}')
+    assert len(cli._json(oversized_json, max_bytes=16_000_000)["payload"]) == 2_000_001
     not_object = tmp_path / "not-object.json"
     not_object.write_text("[]")
     with pytest.raises(ValueError, match="receipt must be an object"):

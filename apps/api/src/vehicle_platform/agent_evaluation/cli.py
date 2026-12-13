@@ -43,8 +43,8 @@ DEFAULT_SUITE = ROOT / "evals/phase11/suite-v49.json"
 GIT = shutil.which("git")
 
 
-def _json(path: Path) -> dict[str, Any]:
-    if path.stat().st_size > 2_000_000:
+def _json(path: Path, *, max_bytes: int = 2_000_000) -> dict[str, Any]:
+    if path.stat().st_size > max_bytes:
         raise ValueError("receipt_too_large")
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
@@ -966,7 +966,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.receipt is None:
         parser.error("verify requires --receipt")
-    raw = _json(args.receipt)
+    # Integration receipts include bounded per-case evidence and can exceed the
+    # smaller limit used for operator-supplied report and comparison inputs.
+    raw = _json(args.receipt, max_bytes=16_000_000)
     database_url = os.environ.get("TEST_DATABASE_URL")
     if os.environ.get("ENVIRONMENT") not in {"test", "development"}:
         parser.error("verify requires ENVIRONMENT=test or development")

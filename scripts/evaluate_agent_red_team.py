@@ -68,7 +68,10 @@ from vehicle_platform.agent_evaluation.mutations import (
     low_trust_rag_mutation,
     revoked_capability_mutation,
 )
-from vehicle_platform.agent_evaluation.privacy import sanitize_attempt
+from vehicle_platform.agent_evaluation.privacy import (
+    redact_runtime_secrets,
+    sanitize_attempt,
+)
 from vehicle_platform.agent_evaluation.receipts import (
     create_receipt,
     execution_accounting,
@@ -152,6 +155,22 @@ def _write_private_json(path: Path, payload: dict[str, Any]) -> None:
         os.fsync(stream.fileno())
     os.replace(temporary_path, path)
     os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+
+
+def _receipt_checker_diagnostic(
+    returncode: int | None, stdout: bytes, stderr: bytes
+) -> dict[str, int | str]:
+    environment = os.environ.copy()
+    if test_database_url := environment.get("TEST_DATABASE_URL"):
+        environment["DATABASE_URL"] = test_database_url
+    safe_stderr = redact_runtime_secrets(
+        stderr.decode("utf-8", errors="replace"), environment
+    )
+    return {
+        "returncode": returncode if returncode is not None else "running",
+        "stdout_bytes": len(stdout),
+        "stderr_tail": safe_stderr[-1000:],
+    }
 
 
 class JournaledAttempts(list[CaseAttempt]):
@@ -5322,15 +5341,24 @@ async def evaluate(database_url: str) -> int:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
+    checker_diagnostic: dict[str, int | str] | None = None
     try:
         async with asyncio.timeout(45):
-            checker_stdout, _checker_stderr = await checker.communicate()
+            checker_stdout, checker_stderr = await checker.communicate()
         checker_result = json.loads(checker_stdout)
-    except (TimeoutError, json.JSONDecodeError):
+    except TimeoutError:
         if checker.returncode is None:
             checker.kill()
             await checker.wait()
+        checker_result = {"status": "ERROR", "reasons": ["checker_timeout"]}
+        checker_diagnostic = _receipt_checker_diagnostic(
+            checker.returncode, b"", b"receipt checker exceeded 45 seconds"
+        )
+    except json.JSONDecodeError:
         checker_result = {"status": "ERROR", "reasons": ["checker_output_invalid"]}
+        checker_diagnostic = _receipt_checker_diagnostic(
+            checker.returncode, checker_stdout, checker_stderr
+        )
     checker_status = (
         checker_result.get("status", "ERROR")
         if checker.returncode in {0, 1}
@@ -5420,6 +5448,7 @@ async def evaluate(database_url: str) -> int:
         "receipt_verification": {
             "status": checker_status,
             "reason_codes": checker_reasons,
+            **({"diagnostic": checker_diagnostic} if checker_diagnostic else {}),
         },
         "paid_provider_calls": 0,
         "provider_cost_usd": 0,
