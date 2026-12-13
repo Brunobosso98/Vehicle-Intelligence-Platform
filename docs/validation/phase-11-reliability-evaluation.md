@@ -6,12 +6,16 @@ reliability.
 
 The current candidate suite `phase11-agent-evals-v54` defines 54 cases
 (`suite-v50.json`, SHA-256
-`17090c99b64c8c485f3e37d496bad2d7e4bc68023d6f3f6a50809cde1cc6ad9c`). The previous v49 exact-SHA
+`17090c99b64c8c485f3e37d496bad2d7e4bc68023d6f3f6a50809cde1cc6ad9c`). Exact-SHA v54 run
+`49070067998` at `c3bd807e0593ec02b3faf5fb1c26940ba95ee812` recorded 54/54 PASS and zero paid
+provider calls, but its independent receipt check failed on a persisted tool-count mismatch and an
+independent grading failure. The local diagnostic follow-up records safe case-scoped details; no
+reliability denominator is claimed. The previous v49 exact-SHA
 attempt ran on `6da8462d60e82772c2f070bb06d964937dc045c5` and stopped after 14/54 cases (7 PASS,
 7 ASSERTION_FAIL, 40 NOT RUN) at a temporal metamorphic runner assertion. It is not a complete
-reliability measurement. Exact-SHA run `49066349277` at `1807ec15dc0dea33fcdb7e5e008e346ed42fcdbf`
-recorded 54/54 PASS with zero paid provider calls, but independent receipt verification failed;
-the receipt remains INCOMPLETE. The HTTP runner is bounded to the
+reliability measurement. Exact-SHA v53 run `49066349277` at
+`1807ec15dc0dea33fcdb7e5e008e346ed42fcdbf` also recorded 54/54 PASS, but independent receipt
+verification failed; that receipt remains INCOMPLETE. The HTTP runner is bounded to the
 existing agent run timeout and 7C MCP/tool budgets. The environment used for this
 implementation has no Docker binary, so latency, peak RSS, DB pool, tool timeout,
 concurrency and cancellation benchmark results are `CI REQUIRED` or `NOT RUN`.

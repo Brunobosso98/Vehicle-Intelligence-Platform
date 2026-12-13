@@ -1,24 +1,21 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — PR #65 remote SHA `1807ec15dc0dea33fcdb7e5e008e346ed42fcdbf`. Exact-SHA Phase 11 run `49066349277` attempted all 54 cases: 54 PASS, 0 failed cases, 0 not run, and 0 paid provider calls, but independent receipt verification failed. The canonical full-stack run for that older SHA was canceled during Phase 7B after the independent gate failed. Frozen candidate suite v54 and verifier fixes are local and not yet pushed. The independent holdout required by ADR 0052 remains absent.**
+**Status: NOT VERIFIED — PR #65 remote SHA `c3bd807e0593ec02b3faf5fb1c26940ba95ee812`. Exact-SHA Phase 11 run `49070067998` attempted all 54 cases: 54 PASS, 0 failed cases, 0 not run, and 0 paid provider calls, but independent receipt verification failed. The canonical full-stack run `49070068001` was canceled after this known failure. A v54 follow-up with sanitized case-scoped verifier diagnostics is local and unpushed. The independent holdout required by ADR 0052 remains absent.**
 
-## Latest exact-SHA attempt — v53 on `1807ec15dc0dea33fcdb7e5e008e346ed42fcdbf`
+## Latest exact-SHA attempt — v54 on `c3bd807e0593ec02b3faf5fb1c26940ba95ee812`
 
 The runner completed all 54 deterministic API/MCP cases, but the independent verifier rejected the
-receipt with these reasons: `persisted_knowledge_probe_mismatch`,
-`persisted_agent_event_stream_mismatch`, `persisted_sse_replay_not_verified`,
-`persisted_agent_run_id_missing`, `resolved_oracle_fact_mismatch`,
-`claimed_status_disagrees_with_independent_grade`, `case_not_pass`,
-`persisted_agent_tool_count_mismatch`, `tool_count_disagrees_with_trace`,
-`observed_tools_disagree_with_trace`, and `scoring_threshold_not_pass`.
+receipt with `persisted_agent_tool_count_mismatch`,
+`claimed_status_disagrees_with_independent_grade`, `case_not_pass`, and
+`scoring_threshold_not_pass`. The earlier v53 verifier reasons were cleared. The uploaded sanitized
+report has only global reason codes, so the local v54 follow-up records bounded case IDs, grade
+reason codes, and claimed/persisted tool counts in a sanitized diagnostic field.
 
-The report is `INCOMPLETE`, not a Phase 11 pass. The current local candidate v54 captures the
-recovered run's persisted tool/SSE evidence, fixes the temporal source oracle after fixture
-restoration, compares persisted knowledge facts independently of case-specific metadata, and marks
-direct API/MCP probes as not requiring an AgentRun. The candidate passed 280 focused Phase 11 tests,
-the 1,820-test API gate, docs, contracts and formatting locally; its exact-SHA CI has not run yet.
-Exact-SHA run `49066349363` was the separate canonical full-stack gate on the older SHA and was
-canceled; final-source full-stack CI remains outstanding.
+The report is `INCOMPLETE`, not a Phase 11 pass. V54 captures the recovered run's persisted tool/SSE
+evidence, fixes the temporal source oracle after fixture restoration, compares persisted knowledge
+facts independently of case-specific metadata, and marks direct API/MCP probes that create no
+`AgentRun`. Its 281 focused Phase 11 tests, Ruff, formatting and typing pass locally. Exact-SHA CI
+for the diagnostic follow-up has not run; final-source full-stack CI remains outstanding.
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase

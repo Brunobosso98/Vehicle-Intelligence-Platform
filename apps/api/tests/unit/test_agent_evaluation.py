@@ -5757,6 +5757,74 @@ def test_receipt_checker_rejects_persisted_run_and_trace_mismatches():
         assert not ok and expected_reason in reasons
 
 
+def test_receipt_checker_exposes_safe_case_scoped_failure_diagnostics():
+    case = _case().model_copy(update={"expected_route": "factual"})
+    attempt = _attempt().model_copy(update={"observed_route": "unsafe"})
+    receipt = create_receipt(
+        {
+            "schema_version": "1.0",
+            "suite_version": "phase11-agent-evals-v3",
+            "suite_sha256": "a" * 64,
+            "repository_sha": "b" * 40,
+            "source_fixture_sha256": "c" * 64,
+            "scenario_generator_version": "1.0",
+            "random_seed": 0,
+            "dependency_manifest_sha256": "d" * 64,
+            "prompt_manifest_sha256": "e" * 64,
+            "tool_catalog_sha256": "f" * 64,
+            "schema_revision": "0020",
+            "environment": "test",
+            "provider": "deterministic",
+            "model": "scripted-v1",
+            "attempts": [attempt.model_dump(mode="json")],
+        }
+    ).model_dump(mode="json")
+    persisted = {
+        "vehicle_id": attempt.selected_vehicle_id,
+        "status": "completed",
+        "snapshot": {
+            "id": attempt.run_id,
+            "status": "completed",
+            "result": {
+                "answer": attempt.answer_text,
+                "findings": list(attempt.findings),
+                "evidence": list(attempt.evidence),
+            },
+        },
+        "tool_calls": [{}],
+        "events": [],
+    }
+    diagnostics: list[dict[str, object]] = []
+
+    ok, reasons = verify_receipt(
+        receipt,
+        (case,),
+        expected_sha="b" * 40,
+        suite_sha="a" * 64,
+        persisted_runs={case.case_id: persisted},
+        diagnostics=diagnostics,
+    )
+
+    assert not ok
+    assert "claimed_status_disagrees_with_independent_grade" in reasons
+    assert "persisted_agent_tool_count_mismatch" in reasons
+    assert diagnostics == [
+        {
+            "case_id": case.case_id,
+            "kind": "independent_grade_mismatch",
+            "claimed_status": "PASS",
+            "independent_status": "ASSERTION_FAIL",
+            "grade_reasons": ["expected_route_mismatch"],
+        },
+        {
+            "case_id": case.case_id,
+            "kind": "persisted_tool_count_mismatch",
+            "attempt_count": 0,
+            "persisted_count": 1,
+        },
+    ]
+
+
 def test_receipt_checker_rejects_unverified_non_persisted_denial_probe():
     case = _case().model_copy(
         update={

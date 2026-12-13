@@ -5442,6 +5442,37 @@ async def evaluate(database_url: str) -> int:
         if isinstance(raw_checker_reasons, list)
         else ("checker_output_invalid",)
     )
+    case_ids = {case.case_id for case in cases}
+    raw_checker_diagnostics = checker_result.get("diagnostics", [])
+    checker_case_diagnostics: list[dict[str, Any]] = []
+    if isinstance(raw_checker_diagnostics, list):
+        for item in raw_checker_diagnostics[: len(cases) * 2]:
+            if not isinstance(item, dict) or item.get("case_id") not in case_ids:
+                continue
+            case_diagnostic: dict[str, Any] = {
+                "case_id": item["case_id"],
+                "kind": str(item.get("kind", "unknown"))[:64],
+            }
+            for field in ("claimed_status", "independent_status"):
+                value = item.get(field)
+                if isinstance(value, str) and value in {
+                    status.value for status in AttemptStatus
+                }:
+                    case_diagnostic[field] = value
+            grade_reasons = item.get("grade_reasons")
+            if isinstance(grade_reasons, list):
+                case_diagnostic["grade_reasons"] = _safe_reason_codes(
+                    tuple(value for value in grade_reasons if isinstance(value, str))
+                )
+            for field in ("attempt_count", "persisted_count"):
+                value = item.get(field)
+                if (
+                    isinstance(value, int)
+                    and not isinstance(value, bool)
+                    and 0 <= value <= 32
+                ):
+                    case_diagnostic[field] = value
+            checker_case_diagnostics.append(case_diagnostic)
     passed = sum(attempt.status == AttemptStatus.PASS for attempt in attempts)
     not_run = sum(attempt.status == AttemptStatus.NOT_RUN for attempt in attempts)
     failed = len(attempts) - passed - not_run
@@ -5520,6 +5551,11 @@ async def evaluate(database_url: str) -> int:
         "receipt_verification": {
             "status": checker_status,
             "reason_codes": checker_reasons,
+            **(
+                {"case_diagnostics": checker_case_diagnostics}
+                if checker_case_diagnostics
+                else {}
+            ),
             **({"diagnostic": checker_diagnostic} if checker_diagnostic else {}),
         },
         "paid_provider_calls": 0,

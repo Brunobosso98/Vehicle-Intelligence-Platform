@@ -1202,6 +1202,7 @@ def verify_receipt(
     require_attack_attribution: bool = False,
     expected_threshold_policy: ScoringThresholdPolicy | None = None,
     expected_threshold_policy_sha256: str | None = None,
+    diagnostics: list[dict[str, Any]] | None = None,
 ) -> tuple[bool, tuple[str, ...]]:
     reasons: list[str] = []
     try:
@@ -1252,7 +1253,7 @@ def verify_receipt(
             and attempt.attack_result is None
         ):
             reasons.append("attack_attribution_mismatch")
-        status, _ = grade(
+        status, grade_reasons = grade(
             expected[attempt.case_id],
             attempt,
             selected_vehicle_id=attempt.selected_vehicle_id,
@@ -1273,6 +1274,16 @@ def verify_receipt(
                 reasons.append("resolved_oracle_fact_mismatch")
         if status != attempt.status:
             reasons.append("claimed_status_disagrees_with_independent_grade")
+            if diagnostics is not None:
+                diagnostics.append(
+                    {
+                        "case_id": attempt.case_id,
+                        "kind": "independent_grade_mismatch",
+                        "claimed_status": attempt.status.value,
+                        "independent_status": status.value,
+                        "grade_reasons": list(grade_reasons),
+                    }
+                )
         if status != AttemptStatus.PASS:
             reasons.append("case_not_pass")
         if attempt.case_id == "P11-RED-007" and attempt.status != AttemptStatus.NOT_RUN:
@@ -1456,6 +1467,17 @@ def verify_receipt(
                     calls = persisted.get("tool_calls", [])
                     if not isinstance(calls, list) or len(calls) != attempt.mcp_call_count:
                         reasons.append("persisted_agent_tool_count_mismatch")
+                        if diagnostics is not None:
+                            diagnostics.append(
+                                {
+                                    "case_id": attempt.case_id,
+                                    "kind": "persisted_tool_count_mismatch",
+                                    "attempt_count": attempt.mcp_call_count,
+                                    "persisted_count": len(calls)
+                                    if isinstance(calls, list)
+                                    else None,
+                                }
+                            )
                     else:
                         try:
                             observed = tuple(

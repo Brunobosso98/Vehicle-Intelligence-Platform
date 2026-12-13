@@ -1110,6 +1110,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     ).hexdigest()
     threshold_policy, threshold_policy_sha = load_threshold_policy()
+    verification_diagnostics: list[dict[str, Any]] = []
     ok, reasons = verify_receipt(
         raw,
         cases,
@@ -1132,6 +1133,7 @@ def main(argv: list[str] | None = None) -> int:
         require_attack_attribution=True,
         expected_threshold_policy=threshold_policy,
         expected_threshold_policy_sha256=threshold_policy_sha,
+        diagnostics=verification_diagnostics,
     )
     journal_fields = (
         raw.get("attempt_journal_run_id"),
@@ -1182,6 +1184,7 @@ def main(argv: list[str] | None = None) -> int:
                 "phase11_status": "NOT_VERIFIED",
                 "independent_holdout_status": "ABSENT_PENDING_INDEPENDENT_ACCEPTANCE",
                 "reasons": reasons,
+                **({"diagnostics": verification_diagnostics} if verification_diagnostics else {}),
             },
             indent=2,
         )

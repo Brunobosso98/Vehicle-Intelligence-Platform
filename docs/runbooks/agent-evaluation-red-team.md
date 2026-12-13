@@ -102,11 +102,13 @@ in reports. Do not copy secrets or raw private telemetry into checked-in docs.
 
 ## Current limitations
 
-The v54 receipt correction has local unit and API coverage, but needs exact-SHA disposable
-acceptance before runtime behavior is accepted. Docker is required for the real database/MCP/API
-path. Direct boundary probes require independent evidence before a receipt can verify; a claimed
-denial alone is insufficient. No paid-provider budget or authorization mechanism is available in
-this iteration. The independent holdout remains a separate prerequisite for final Phase 11 status.
+The v54 exact-SHA run completed all 54 cases but its independent receipt check found a persisted
+tool-count mismatch and an independent grading failure. The local follow-up records bounded,
+case-scoped diagnostics; it needs exact-SHA disposable acceptance before runtime behavior is
+accepted. Docker is required for the real database/MCP/API path. Direct boundary probes require
+independent evidence before a receipt can verify; a claimed denial alone is insufficient. No
+paid-provider budget or authorization mechanism is available in this iteration. The independent
+holdout remains a separate prerequisite for final Phase 11 status.
 
 Suite v45 adds `P11-META-009` for concurrent run isolation across two synthetic vehicles. It checks run/audit/specialist ownership, source-oracle matches to detect stale cache reuse, per-run supervisor and specialist budgets, and zero shared evidence IDs. These checks are implemented and unit-tested; disposable Docker execution remains required to prove runtime behavior.
 

@@ -377,17 +377,18 @@ observability network change remain `CI REQUIRED`. The remote PR head remains
 absent. Ledger counts remain 147 Partial, 5 Not achieved, 1 Specified and 1 Not run by design.
 The local candidate is uncommitted and unpushed; Phase 11 is **NOT VERIFIED**.
 
-## Current unpushed correction candidate — 2026-12-13
+## Current exact-SHA checkpoint and diagnostic follow-up — 2026-12-13
 
 The working tree carries suite v54 (`evals/phase11/suite-v50.json`), 54 cases, SHA-256
-`17090c99b64c8c485f3e37d496bad2d7e4bc68023d6f3f6a50809cde1cc6ad9c`. Exact-SHA v53 run
-`49066349277` at `1807ec15dc0dea33fcdb7e5e008e346ed42fcdbf` executed 54/54 cases with no paid
-provider calls, but receipt verification failed. Local v54 corrections address the verifier
-reasons. The candidate passes 280 focused Phase 11 tests and `make check-api` (1,820 unit tests,
-95.34% line and 90.05% branch coverage), plus docs, contracts, formatting and `git diff --check`.
-Exact-SHA CI for these changes remains outstanding; Docker-backed acceptance is `CI REQUIRED`
-locally. The independently selected holdout is unavailable under ADR 0052. Requirement statuses
-remain provisional and no requirement is promoted to complete based on these source changes.
+`17090c99b64c8c485f3e37d496bad2d7e4bc68023d6f3f6a50809cde1cc6ad9c`. Exact-SHA v54 run
+`49070067998` on `c3bd807e0593ec02b3faf5fb1c26940ba95ee812` executed 54/54 cases without paid
+provider calls, but receipt verification failed with `persisted_agent_tool_count_mismatch`,
+`claimed_status_disagrees_with_independent_grade`, `case_not_pass`, and
+`scoring_threshold_not_pass`. The sanitized CI artifact does not identify affected cases. The local
+follow-up adds bounded, case-scoped diagnostics without changing acceptance rules; 281 focused
+tests pass with Ruff, formatting and typing. Exact-SHA CI for this follow-up remains outstanding;
+Docker-backed acceptance is `CI REQUIRED` locally. The independently selected holdout is absent
+under ADR 0052. Requirement statuses remain provisional.
 
 ## Current exact-SHA rerun checkpoint — 2026-12-12
 
