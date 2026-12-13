@@ -1103,3 +1103,21 @@ coverage), 140 Web tests, lint, typing, contracts, docs, formatting, production 
 Phase 0–5 checks, benchmarks and cloud security scans. Docker-backed acceptance is `CI REQUIRED`
 locally and awaits the final-SHA workflows. The independent holdout is absent under ADR 0052;
 Phase 11 remains **NOT VERIFIED**.
+
+## Exact-SHA result — 2026-12-12
+
+The disposable Phase 11 job on `400deb44fbf984abc1763f36b9fc8a5f0fbdd1c2` attempted 51 of 54 cases:
+48 PASS, 2 ASSERTION_FAIL and 1 INCOMPLETE before the runner stopped at `P11-FAULT-011`. The
+assertions were `P11-FAULT-017` (`invalid_tool_schema_rejection_evidence_missing_or_invalid`) and
+`P11-FAULT-010` (`api_database_failure_evidence_missing_or_invalid`). `P11-FAULT-011` raised a
+`TypeError` because the database activation snapshot contains UUID values that the strict JSON
+canonicalizer cannot serialize. The run made zero paid provider calls and reported the independent
+holdout as `ABSENT_PENDING_INDEPENDENT_ACCEPTANCE`.
+
+The local candidate normalizes UUID/timestamp values for activation-state hashing, preserves the
+original driver values for exact restoration, explicitly primes the database-ready baseline for
+the outage probe, and emits bounded assertion diagnostics for `P11-FAULT-010` and `P11-FAULT-017`.
+It passes `make check-api` with 1,813 tests (95.34% line / 90.08% branch coverage), plus the 275
+focused Phase 11 tests, Ruff, formatting and strict typing. Docker-backed acceptance and exact-SHA
+CI for this candidate are still `CI REQUIRED`; this candidate has not been pushed. The independent
+holdout remains absent, so Phase 11 remains **NOT VERIFIED**.

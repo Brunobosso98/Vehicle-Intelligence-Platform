@@ -276,3 +276,15 @@ coverage), 140 Web tests, lint, typing, contracts, documentation, formatting, pr
 deterministic Phase 0–5 checks, benchmarks and cloud security. This verifies the local cloud gate
 only. Docker-backed Phase 11 and the independently selected holdout remain outstanding; the
 holdout is absent under ADR 0052 and Phase 11 remains **NOT VERIFIED**.
+
+## Exact-SHA correction result — 2026-12-12
+
+The exact-SHA run on `400deb44fbf984abc1763f36b9fc8a5f0fbdd1c2` attempted 51/54 cases before
+stopping at `P11-FAULT-011`: 48 PASS, 2 ASSERTION_FAIL (`P11-FAULT-017`, `P11-FAULT-010`) and 1
+INCOMPLETE (`P11-FAULT-011`). The runner failure was UUID serialization in the database activation
+snapshot. Paid provider calls were zero. A local, unpushed candidate now normalizes that state for
+hashing, primes the outage probe's healthy DB session, and emits bounded assertion diagnostics.
+`make check-api` passes 1,813 API tests with 95.34% line and 90.08% branch coverage; 275 focused
+Phase 11 tests and strict typing/format checks also pass. Docker acceptance remains `CI REQUIRED`,
+and ADR 0052's independent holdout is absent. No final-source runtime reliability or VERIFIED
+status is claimed.

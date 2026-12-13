@@ -7,8 +7,10 @@ import runpy
 import subprocess
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
+from uuid import UUID
 
 import httpx
 import pytest
@@ -1739,6 +1741,41 @@ def _observability_tempo_for_test(monkeypatch):
     scripts = Path(__file__).resolve().parents[4] / "scripts"
     monkeypatch.syspath_prepend(str(scripts))
     return importlib.import_module("observability_tempo")
+
+
+def test_knowledge_activation_state_digest_normalizes_database_values(monkeypatch):
+    runner = _phase11_runner_for_test(monkeypatch)
+    index_id = UUID("00000000-0000-0000-0000-000000000001")
+    document_id = UUID("00000000-0000-0000-0000-000000000002")
+    version_id = UUID("00000000-0000-0000-0000-000000000003")
+    updated_at = datetime(2026, 12, 12, 18, 30, tzinfo=UTC)
+    state = {
+        "indexes": [{"id": index_id, "active": True}],
+        "documents": [
+            {
+                "id": document_id,
+                "current_version_id": version_id,
+                "updated_at": updated_at,
+            }
+        ],
+    }
+    text_state = {
+        "indexes": [{"id": str(index_id), "active": True}],
+        "documents": [
+            {
+                "id": str(document_id),
+                "current_version_id": str(version_id),
+                "updated_at": updated_at,
+            }
+        ],
+    }
+
+    assert runner._knowledge_activation_state_digest(state) == (
+        runner._knowledge_activation_state_digest(text_state)
+    )
+    assert runner._knowledge_activation_state_digest(
+        state | {"indexes": [{"id": index_id, "active": False}]}
+    ) != runner._knowledge_activation_state_digest(state)
 
 
 @pytest.mark.asyncio

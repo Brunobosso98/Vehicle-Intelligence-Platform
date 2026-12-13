@@ -720,6 +720,47 @@ async def _knowledge_activation_state(
         await engine.dispose()
 
 
+def _knowledge_activation_state_digest(state: dict[str, list[dict[str, Any]]]) -> str:
+    """Hash JSON-native values while retaining the driver's values for restoration."""
+    canonical_state = {
+        "indexes": sorted(
+            (
+                {"id": str(index["id"]), "active": bool(index["active"])}
+                for index in state["indexes"]
+            ),
+            key=lambda index: str(index["id"]),
+        ),
+        "documents": sorted(
+            (
+                {
+                    "id": str(document["id"]),
+                    "current_version_id": (
+                        str(document["current_version_id"])
+                        if document["current_version_id"] is not None
+                        else None
+                    ),
+                    "updated_at": document["updated_at"].isoformat(),
+                }
+                for document in state["documents"]
+            ),
+            key=lambda document: str(document["id"]),
+        ),
+    }
+    return sha256_bytes(canonical_json(canonical_state))
+
+
+def _print_case_evidence_diagnostic(
+    case_id: str, summary: dict[str, Any], fields: tuple[str, ...]
+) -> None:
+    """Emit bounded, non-sensitive fields to diagnose independent acceptance failures."""
+    evidence = {field: summary.get(field) for field in fields}
+    print(
+        f"PHASE11_EVIDENCE case={case_id} fields="
+        f"{canonical_json(evidence).decode('utf-8')}",
+        flush=True,
+    )
+
+
 async def _restore_knowledge_activation_state(
     database_url: str, state: dict[str, list[dict[str, Any]]]
 ) -> None:
@@ -1789,6 +1830,21 @@ async def _evaluate_wrong_tool_schema(
         "terminal_failure_event_present": "run_failed" in str(result.get("stream", "")),
         "source_unchanged": before == after == source_sha,
     }
+    _print_case_evidence_diagnostic(
+        case.case_id,
+        summary,
+        (
+            "error_category",
+            "model_turn_count",
+            "configured_model_turn_limit",
+            "unexpected_argument_rejected",
+            "mcp_call_count",
+            "run_tool_call_count",
+            "invalid_request_dispatch_count",
+            "terminal_failure_event_present",
+            "source_unchanged",
+        ),
+    )
     attempt = _attempt(case, result, vehicle_id, before).model_copy(
         update={
             "direct_probe": DirectProbeEvidence(
@@ -1805,6 +1861,11 @@ async def _evaluate_wrong_tool_schema(
         }
     )
     status, reasons = grade(case, attempt, selected_vehicle_id=vehicle_id)
+    print(
+        f"PHASE11_EVIDENCE case={case.case_id} tool_names="
+        f"{canonical_json({'observed': attempt.observed_tools, 'successful': attempt.successful_tools}).decode('utf-8')}",
+        flush=True,
+    )
     return attempt.model_copy(update={"status": status, "reasons": reasons})
 
 
@@ -2757,8 +2818,13 @@ async def _evaluate_database_failure(
             return int(row["runs"]), int(row["tool_calls"])
 
     try:
+        baseline_health = await api.get("/health/ready")
+        if baseline_health.status_code != 200:
+            raise AssertionError("database_failure_api_baseline_not_ready")
         before_counts = await counts()
         login_disabled = False
+        terminated = 0
+        login_enabled: bool | None = None
         try:
             async with engine.begin() as connection:
                 await connection.execute(text("ALTER ROLE vehicle NOLOGIN"))
@@ -2774,7 +2840,6 @@ async def _evaluate_database_failure(
                     .scalars()
                     .all()
                 )
-                terminated = 0
                 for pid in target_pids:
                     terminated += bool(
                         await connection.scalar(
@@ -2810,11 +2875,28 @@ async def _evaluate_database_failure(
         "http_status": response.status_code,
         "error_code": str(error_code),
         "login_disabled_during_probe": login_disabled,
+        "role_login_disabled_during_probe": login_enabled is False,
+        "terminated_session_count": int(terminated or 0),
         "role_login_restored": role_login_restored is True,
         "agent_run_count_unchanged": after_counts[0] == before_counts[0],
         "tool_call_count_unchanged": after_counts[1] == before_counts[1],
         "service_recovered": health.status_code == 200,
     }
+    _print_case_evidence_diagnostic(
+        case.case_id,
+        summary,
+        (
+            "http_status",
+            "error_code",
+            "login_disabled_during_probe",
+            "role_login_disabled_during_probe",
+            "terminated_session_count",
+            "role_login_restored",
+            "agent_run_count_unchanged",
+            "tool_call_count_unchanged",
+            "service_recovered",
+        ),
+    )
     probe = DirectProbeEvidence(
         probe_type="api_dependency_failure",
         target="agent_run_create_database_outage",
@@ -2849,7 +2931,7 @@ async def _evaluate_missing_knowledge_index(
     original_state = await _knowledge_activation_state(database_url)
     if not any(index["active"] for index in original_state["indexes"]):
         raise AssertionError("knowledge_index_probe_requires_active_baseline")
-    original_state_sha = sha256_bytes(canonical_json(original_state))
+    original_state_sha = _knowledge_activation_state_digest(original_state)
     engine = create_async_engine(database_url, pool_size=1, max_overflow=0)
     attempt: CaseAttempt | None = None
     count_during_request = -1
@@ -2897,10 +2979,22 @@ async def _evaluate_missing_knowledge_index(
             attempt and "search_technical_knowledge" in attempt.observed_tools
         ),
         "knowledge_evidence_count": len(attempt.evidence) if attempt else -1,
-        "index_state_restored": sha256_bytes(canonical_json(restored_state))
-        == original_state_sha,
+        "index_state_restored": (
+            _knowledge_activation_state_digest(restored_state) == original_state_sha
+        ),
         "source_restored": restored_digest == source_sha,
     }
+    _print_case_evidence_diagnostic(
+        case.case_id,
+        summary,
+        (
+            "active_index_count_during_request",
+            "search_tool_observed",
+            "knowledge_evidence_count",
+            "index_state_restored",
+            "source_restored",
+        ),
+    )
     probe = DirectProbeEvidence(
         probe_type="knowledge_index_failure",
         target="search_technical_knowledge",
