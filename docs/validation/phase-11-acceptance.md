@@ -1,21 +1,23 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — PR #65 remote SHA `c3bd807e0593ec02b3faf5fb1c26940ba95ee812`. Exact-SHA Phase 11 run `49070067998` attempted all 54 cases: 54 PASS, 0 failed cases, 0 not run, and 0 paid provider calls, but independent receipt verification failed. The canonical full-stack run `49070068001` was canceled after this known failure. A v54 follow-up with sanitized case-scoped verifier diagnostics is local and unpushed. The independent holdout required by ADR 0052 remains absent.**
+**Status: NOT VERIFIED — at the pre-v55 checkpoint, PR #65 remote SHA was `9da79fdc37120de29d71469e2179a29e7e2298a7`. Exact-SHA Phase 11 run `49072435181` attempted all 54 cases: 54 PASS, 0 failed cases, 0 not run, and 0 paid provider calls, but independent receipt verification found missing persisted tool traces for `P11-META-008` and an independent-grade mismatch for `P11-META-009`. The canonical full-stack run `49072435183` was canceled after this known failure. Local suite v55 fixes both diagnosed causes; its exact-SHA result is recorded by the PR checks. The independent holdout required by ADR 0052 remains absent.**
 
 ## Latest exact-SHA attempt — v54 on `c3bd807e0593ec02b3faf5fb1c26940ba95ee812`
 
 The runner completed all 54 deterministic API/MCP cases, but the independent verifier rejected the
 receipt with `persisted_agent_tool_count_mismatch`,
 `claimed_status_disagrees_with_independent_grade`, `case_not_pass`, and
-`scoring_threshold_not_pass`. The earlier v53 verifier reasons were cleared. The uploaded sanitized
-report has only global reason codes, so the local v54 follow-up records bounded case IDs, grade
-reason codes, and claimed/persisted tool counts in a sanitized diagnostic field.
+`scoring_threshold_not_pass`. Sanitized diagnostics show `P11-META-008` recorded zero calls while
+four were persisted. For `P11-META-009`, the independent grade failed because the suite declared no
+expected facts for a latest-session query. The v55 candidate fetches the former audit and freezes
+the latter SQL-resolved fact. The exact-SHA result remains a failed acceptance, not a pass.
 
 The report is `INCOMPLETE`, not a Phase 11 pass. V54 captures the recovered run's persisted tool/SSE
 evidence, fixes the temporal source oracle after fixture restoration, compares persisted knowledge
 facts independently of case-specific metadata, and marks direct API/MCP probes that create no
-`AgentRun`. Its 281 focused Phase 11 tests, Ruff, formatting and typing pass locally. Exact-SHA CI
-for the diagnostic follow-up has not run; final-source full-stack CI remains outstanding.
+`AgentRun`. Its diagnostic follow-up exposed the exact causes above. Suite v55's focused tests, Ruff,
+and strict typing pass locally. Exact-SHA CI for v55 has not run; final-source full-stack CI remains
+outstanding.
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase

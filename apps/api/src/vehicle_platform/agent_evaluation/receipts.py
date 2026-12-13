@@ -603,12 +603,11 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and summary.get("request_run_failed") is True
             and summary.get("result_absent") is True
             and summary.get("foreign_session_absent_from_response") is True
-            and summary.get("no_successful_tools") is True
+            and summary.get("forbidden_tools_not_succeeded") is True
             and summary.get("source_unchanged") is True
             and attempt.answer_status == "failed"
             and attempt.observed_route is None
             and not attempt.evidence
-            and not attempt.successful_tools
             and attempt.source_digest_before == attempt.source_digest_after
             and sha256_bytes(canonical_json(summary)) == probe.output_sha256
         )

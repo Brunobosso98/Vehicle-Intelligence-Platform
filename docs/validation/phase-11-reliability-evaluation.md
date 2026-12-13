@@ -4,13 +4,14 @@ No final reliability measurements are available yet. The deterministic provider 
 for repeatable engineering checks and is not evidence of stochastic provider
 reliability.
 
-The current candidate suite `phase11-agent-evals-v54` defines 54 cases
-(`suite-v50.json`, SHA-256
-`17090c99b64c8c485f3e37d496bad2d7e4bc68023d6f3f6a50809cde1cc6ad9c`). Exact-SHA v54 run
-`49070067998` at `c3bd807e0593ec02b3faf5fb1c26940ba95ee812` recorded 54/54 PASS and zero paid
-provider calls, but its independent receipt check failed on a persisted tool-count mismatch and an
-independent grading failure. The local diagnostic follow-up records safe case-scoped details; no
-reliability denominator is claimed. The previous v49 exact-SHA
+The current candidate suite `phase11-agent-evals-v55` defines 54 cases
+(`suite-v51.json`, SHA-256
+`c62cb3c0181953b673ee3d0fad3506793a89d3b0d0b00a6074f4b902175b439e`). Exact-SHA v54 run
+`49072435181` at `9da79fdc37120de29d71469e2179a29e7e2298a7` recorded 54/54 case PASS and zero paid
+provider calls, but independent receipt verification found four persisted MCP calls missing from
+`P11-META-008` and a missing independently resolved expected fact for `P11-META-009`. The v55 local
+candidate attaches the audit and freezes that expected fact; v55 case outcomes are reported by its
+exact-SHA Phase 11 acceptance run. The previous v49 exact-SHA
 attempt ran on `6da8462d60e82772c2f070bb06d964937dc045c5` and stopped after 14/54 cases (7 PASS,
 7 ASSERTION_FAIL, 40 NOT RUN) at a temporal metamorphic runner assertion. It is not a complete
 reliability measurement. Exact-SHA v53 run `49066349277` at

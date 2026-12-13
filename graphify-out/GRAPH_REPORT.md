@@ -1,7 +1,7 @@
 # Graph Report - Vehicle-Intelligence-Platform  (2026-12-13)
 
 ## Corpus Check
-- 757 files · ~1,023,719 words
+- 758 files · ~1,028,752 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 20 file(s) not represented in the graph (top: (none) 11, .Dockerfile 3, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c3bd807e`
+- Built from commit: `9da79fdc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1534,7 +1534,7 @@ Nodes (6): test_rollback_plan_is_read_only_until_exact_proposal_confirmation(), 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Phase 11 requirement traceability ledger` connect `Phase 11 requirement traceability ledger` to `agent_evaluation/cli.py`, `agent_evaluation/receipts.py`, `agent_evaluation/contracts.py`, `agents/schemas.py`, `test_agent_evaluation.py`, `test_cli_verify_recomputes_each_supported_oracle_path`, `evaluate_agent_red_team.py`, `agents/schemas.py`?**
+- **Why does `Settings` connect `Settings` to `mcp_protocol_e2e.py`, `predictions/service.py`, `_run_phase9g`, `stable_hash`, `EmbeddingLedger`, `.close`, `router`, `knowledge/domain.py`, `PredictionEvidenceBundle`, `features/service.py`, `evaluate_agent_red_team.py`, `hashlib`, `provider.py`, `knowledge/domain.py`, `Database`, `test_predictions.py`, `evaluate_agent_prediction.py`, `training.py`, `phase9h_acceptance.py`, `argparse`, `predictiveEnabled`, `evaluate_agent_grounding.py`, `SourceRole`, `datasets.py`, `check_mlops.py`, `embeddings.py`, `Adapter`, `json`, `PredictionService`, `typing`, `router`, `evaluate_anomaly_detection.py`, `DetectorProfile`?**
   _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Are the 160 inferred relationships involving `AgentError` (e.g. with `EvidenceRegistry` and `InvestigationRepository`) actually correct?**
   _`AgentError` has 160 INFERRED edges - model-reasoned connections that need verification._
@@ -1542,7 +1542,7 @@ _Questions this graph is uniquely positioned to answer:_
   _99 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `AnalyticsConfig` be split into smaller, more focused modules?**
   _Cohesion score 0.07709906199954245 - nodes in this community are weakly interconnected._
-- **Why does `Settings` connect `Settings` to `mcp_protocol_e2e.py`, `predictions/service.py`, `_run_phase9g`, `stable_hash`, `EmbeddingLedger`, `.close`, `router`, `knowledge/domain.py`, `PredictionEvidenceBundle`, `features/service.py`, `evaluate_agent_red_team.py`, `hashlib`, `provider.py`, `knowledge/domain.py`, `Database`, `test_predictions.py`, `evaluate_agent_prediction.py`, `training.py`, `phase9h_acceptance.py`, `argparse`, `predictiveEnabled`, `evaluate_agent_grounding.py`, `SourceRole`, `datasets.py`, `check_mlops.py`, `embeddings.py`, `Adapter`, `json`, `PredictionService`, `typing`, `router`, `evaluate_anomaly_detection.py`, `DetectorProfile`?**
+- **Why does `Phase 11 requirement traceability ledger` connect `Phase 11 requirement traceability ledger` to `agent_evaluation/cli.py`, `agent_evaluation/receipts.py`, `agent_evaluation/contracts.py`, `agents/schemas.py`, `test_agent_evaluation.py`, `test_cli_verify_recomputes_each_supported_oracle_path`, `evaluate_agent_red_team.py`, `agents/schemas.py`?**
   _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Are the 149 inferred relationships involving `Database` (e.g. with `AcquisitionCapabilitySource` and `AcquisitionService`) actually correct?**
   _`Database` has 149 INFERRED edges - model-reasoned connections that need verification._

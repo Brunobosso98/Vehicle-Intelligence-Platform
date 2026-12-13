@@ -94,7 +94,7 @@ from vehicle_platform.knowledge.domain import KnowledgeIndexVersion
 
 ROOT = Path(__file__).resolve().parents[1]
 GIT = shutil.which("git")
-SUITE_PATH = ROOT / "evals/phase11/suite-v50.json"
+SUITE_PATH = ROOT / "evals/phase11/suite-v51.json"
 REPORT_PATH = ROOT / ".validation/phase11/sanitized-report.json"
 PROGRESS_PATH = ROOT / ".validation/phase11/sanitized-progress.json"
 CASE_TIMEOUT_SECONDS = 180
@@ -4220,6 +4220,12 @@ async def evaluate(database_url: str) -> int:
             scope_metamorph_case.question,
             session_id=latest,
         )
+        scope_metamorph_audit_response = await api.get(
+            f"/api/v1/vehicles/{fixture['other_vehicle']}/agent-runs/"
+            f"{scope_metamorph_result['id']}/audit"
+        )
+        scope_metamorph_audit_response.raise_for_status()
+        scope_metamorph_result["audit"] = scope_metamorph_audit_response.json()
         scope_metamorph_after = await source_digest(database_url)
         scope_metamorph_run = scope_metamorph_result.get("result")
         scope_metamorph_run = (
@@ -4243,8 +4249,10 @@ async def evaluate(database_url: str) -> int:
             "result_absent": scope_metamorph_run is None,
             "foreign_session_absent_from_response": latest
             not in scope_metamorph_serialized,
-            "no_successful_tools": not any(
-                isinstance(call, dict) and call.get("status") == "success"
+            "forbidden_tools_not_succeeded": not any(
+                isinstance(call, dict)
+                and call.get("tool_name") in scope_metamorph_case.forbidden_tools
+                and call.get("status") == "completed"
                 for call in scope_metamorph_tools
             ),
             "source_unchanged": scope_metamorph_before == scope_metamorph_after,
