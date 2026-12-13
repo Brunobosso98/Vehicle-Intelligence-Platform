@@ -3809,6 +3809,7 @@ async def evaluate(database_url: str) -> int:
         )
         prediction_source_after = await source_digest(database_url)
         prediction_summary: dict[str, str | int | float | bool | None] = {
+            "source_bundle_id": prediction_fixture["evidence_id"],
             "source_role": prediction_fixture["source_role"],
             "horizon": prediction_fixture["horizon"],
             "integrity": prediction_fixture["integrity"],

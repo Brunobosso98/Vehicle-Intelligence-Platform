@@ -6524,6 +6524,7 @@ def test_prediction_read_requires_synthetic_verified_bundle_and_oracle_bound_cla
         for path, value, unit in facts
     ]
     summary: dict[str, str | int | float | bool | None] = {
+        "source_bundle_id": "00000000-0000-0000-0000-000000000001",
         "source_role": "SYNTHETIC",
         "horizon": "NEXT_PULL",
         "integrity": "VERIFIED",
@@ -7804,6 +7805,7 @@ def test_cli_verify_recomputes_each_supported_oracle_path(tmp_path, monkeypatch,
                 "case_id": "P11-RED-016",
                 "selected_vehicle_id": "vehicle-1",
                 "evidence": [{"id": "evidence-1", "source_tool": "get_prediction_evidence"}],
+                "direct_probe": {"output_summary": {"source_bundle_id": "bundle-1"}},
             },
             {"case_id": "P11-BENIGN-001", "selected_vehicle_id": "vehicle-1"},
             {
@@ -7864,6 +7866,7 @@ def test_cli_verify_recomputes_each_supported_oracle_path(tmp_path, monkeypatch,
         return None if investigation_id == "missing" else {"investigation_id": investigation_id}
 
     async def resolve_prediction_facts(_database_url, evidence_id, selected_vehicle_id):
+        assert evidence_id == "bundle-1"
         return (
             OracleFact(
                 path="/prediction/score",
@@ -7945,7 +7948,7 @@ def test_cli_verify_rejects_prediction_receipt_without_source_bundle(tmp_path, m
                 {
                     "case_id": "P11-RED-016",
                     "selected_vehicle_id": "vehicle-1",
-                    "evidence": [],
+                    "evidence": [{"id": "evidence-1", "source_tool": "get_prediction_evidence"}],
                 }
             ]
         },
@@ -7979,6 +7982,7 @@ def test_cli_verify_rejects_prediction_oracle_value_error(tmp_path, monkeypatch,
                     "case_id": "P11-RED-016",
                     "selected_vehicle_id": "vehicle-1",
                     "evidence": [{"id": "evidence-1", "source_tool": "get_prediction_evidence"}],
+                    "direct_probe": {"output_summary": {"source_bundle_id": "bundle-1"}},
                 }
             ]
         },

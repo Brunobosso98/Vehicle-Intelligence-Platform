@@ -1065,6 +1065,7 @@ def has_independent_non_agent_evidence(case: AgentEvalCase, attempt: CaseAttempt
             and summary.get("horizon") == "NEXT_PULL"
             and summary.get("integrity") == "VERIFIED"
             and summary.get("completeness") == "COMPLETE"
+            and isinstance(summary.get("source_bundle_id"), str)
             and summary.get("source_vehicle_matches") is True
             and summary.get("run_local_prediction_evidence") is True
             and summary.get("independent_bundle_facts_match") is True

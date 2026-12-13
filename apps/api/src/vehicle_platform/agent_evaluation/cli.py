@@ -1005,7 +1005,12 @@ def main(argv: list[str] | None = None) -> int:
                 and item.get("source_tool") == "get_prediction_evidence"
                 and item.get("id")
             }
-            if len(evidence_ids) != 1:
+            probe = attempt.get("direct_probe")
+            summary = probe.get("output_summary", {}) if isinstance(probe, dict) else {}
+            source_bundle_id = (
+                summary.get("source_bundle_id") if isinstance(summary, dict) else None
+            )
+            if len(evidence_ids) != 1 or not isinstance(source_bundle_id, str):
                 print(
                     json.dumps(
                         {
@@ -1018,7 +1023,7 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 fact_map[case_id] = asyncio.run(
                     resolve_prediction_evidence_facts(
-                        database_url, next(iter(evidence_ids)), selected_vehicle_id
+                        database_url, source_bundle_id, selected_vehicle_id
                     )
                 )
             except ValueError:

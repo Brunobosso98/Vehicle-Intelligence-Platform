@@ -1197,3 +1197,16 @@ candidate passes local `make check-api`: 1,819 tests, 95.34% line coverage and 9
 coverage, Ruff, formatting and strict typing; `make docs-check` and Prettier also pass. It has not
 yet passed exact-SHA CI; local Docker-backed acceptance remains `CI REQUIRED`. The independently
 selected holdout required by ADR 0052 is still absent, so Phase 11 remains **NOT VERIFIED**.
+
+## Exact-SHA prediction-oracle mismatch and candidate repair — 2026-12-13
+
+On SHA `93bcf8c4be83a4ce12e5a4208bc3575aa433e5b2`, the expanded receipt limit let the checker
+read the full receipt. All 54 cases passed with zero paid provider calls, but independent receipt
+verification returned `independent_prediction_oracle_rejected` for `P11-RED-016`. The agent's
+evidence UUID is intentionally random and distinct from the immutable 9E bundle UUID; the checker
+had incorrectly treated the former as the latter. The candidate records the source bundle UUID in
+the private direct-probe receipt and resolves that UUID independently from the disposable database;
+the UUID is not added to public API evidence. Local `make check-api` passes with 1,819 tests,
+95.34% line coverage and 90.05% branch coverage, Ruff, formatting and strict typing. Exact-SHA CI
+for this repair is pending. The ADR 0052 independent holdout remains absent, so Phase 11 remains
+**NOT VERIFIED**.
