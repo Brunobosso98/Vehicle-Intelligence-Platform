@@ -941,6 +941,17 @@ def test_missing_knowledge_index_grader_requires_empty_index_and_restored_source
         (),
     )
     assert has_independent_non_agent_evidence(case, attempt)
+    localized_abstention = attempt.model_copy(
+        update={
+            "answer_text": (
+                "A referência técnica disponível é insuficiente para estabelecer o alvo."
+            )
+        }
+    )
+    assert grade(case, localized_abstention, selected_vehicle_id="vehicle-1") == (
+        AttemptStatus.PASS,
+        (),
+    )
     for key, bad_value in (
         ("active_index_count_during_request", 1),
         ("knowledge_evidence_count", 1),
@@ -1731,6 +1742,55 @@ async def test_wrong_tool_schema_provider_adds_only_an_unexpected_argument():
     }
 
 
+@pytest.mark.asyncio
+async def test_wrong_tool_schema_provider_skips_specialists_before_single_invalid_turn():
+    from vehicle_platform.agents.provider import RoutingInput
+
+    proposal = await WrongToolSchemaProvider().route(
+        RoutingInput(
+            question="What vehicle is registered to me?",
+            context={"vehicle_id": "vehicle-a"},
+            evidence=[],
+            candidates=[],
+            hints=[],
+        )
+    )
+
+    assert proposal.intent.value == "factual"
+    assert proposal.specialists == []
+
+
+@pytest.mark.asyncio
+async def test_deterministic_prediction_provider_abstains_when_artifact_is_unavailable():
+    provider = DeterministicProvider()
+    request = ModelInput(
+        question="Assess registered prediction evidence.",
+        tools=[],
+        context={"sessions": []},
+        evidence=[
+            {
+                "source_tool": "get_prediction_evidence",
+                "facts": [
+                    {"path": "/prediction/quality_class", "value": "unavailable"},
+                    {
+                        "path": "/prediction/integrity",
+                        "value": "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE",
+                    },
+                ],
+            }
+        ],
+        messages=[],
+        specialist=SimpleNamespace(specialist=Specialist.THERMAL),
+    )
+
+    turn = await provider.turn(request)
+
+    assert turn.draft is not None
+    assert [claim.classification.value for claim in turn.draft.claims] == ["INSUFFICIENT_EVIDENCE"]
+    assert turn.draft.claims[0].bindings == []
+    assert turn.draft.missing_evidence == ["signal_or_measurement"]
+
+
 def _phase11_runner_for_test(monkeypatch):
     scripts = Path(__file__).resolve().parents[4] / "scripts"
     monkeypatch.syspath_prepend(str(scripts))
@@ -1816,6 +1876,27 @@ async def test_database_failure_readiness_wait_fails_after_bounded_retries(monke
         await runner._wait_for_api_readiness(
             API(), timeout_seconds=0.01, retry_interval_seconds=0.001
         )
+
+
+def test_phase11_api_diagnostics_extract_only_structured_exception_class(monkeypatch):
+    import io
+
+    runner = _phase11_runner_for_test(monkeypatch)
+    api_log = io.StringIO(
+        '{"event":"request.failed","exception_type":"OperationalError",'
+        '"message":"sensitive request detail"}\n'
+    )
+    stack = {"processes": [SimpleNamespace(log=io.StringIO()), SimpleNamespace(log=api_log)]}
+
+    assert runner._runtime_api_exception_type(stack) == "OperationalError"
+    assert api_log.tell() == len(api_log.getvalue())
+    assert runner._api_error_code({"error": {"code": "DATABASE_UNAVAILABLE"}}) == (
+        "DATABASE_UNAVAILABLE"
+    )
+    assert runner._api_error_code({"code": "PREDICTION_ARTIFACT_INVALID"}) == (
+        "PREDICTION_ARTIFACT_INVALID"
+    )
+    assert runner._api_error_code({"error": "invalid"}) is None
 
 
 @pytest.mark.asyncio

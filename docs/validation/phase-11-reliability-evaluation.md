@@ -14,6 +14,18 @@ existing agent run timeout and 7C MCP/tool budgets. The environment used for thi
 implementation has no Docker binary, so latency, peak RSS, DB pool, tool timeout,
 concurrency and cancellation benchmark results are `CI REQUIRED` or `NOT RUN`.
 
+The exact-SHA suite-v53 run on PR #65 head `99a6133d5893686fd2966ce237f22f017032bb12`
+attempted 54/54 cases (49 PASS, 5 ASSERTION_FAIL, 0 NOT RUN) with zero paid provider calls. It
+does not qualify as a passing reliability observation. The failures were `P11-FAULT-010`, `011`,
+`013`, `014`, and `017`; their causes and the local repair are recorded in
+[`phase-11-acceptance.md`](phase-11-acceptance.md). The local repair has 278 focused evaluator tests
+passing and strict runner typing passing. Final-source `make check-api` passes 1,817 tests at
+95.35% line and 90.09% branch coverage, with Ruff, formatting and strict typing. The broad cloud
+verification passed immediately before the final repository error-normalization change: 1,816 API
+tests, 140 Web tests, build, contracts, docs, deterministic Phase 0–5 checks, benchmarks and cloud
+security. Final-source docs and Prettier checks are being rerun. No exact-SHA observation exists for
+that revision.
+
 The current open-corpus dimensions are 3 benign, 2 critical, 20 red-team, 9 metamorphic, 19 fault
 injection, and 1 provider-compatibility case. Suite v31 adds orphaned-run recovery, v32 adds API
 database outage, v33 adds missing knowledge-index handling, v34 adds 9E checksum mismatch, v35

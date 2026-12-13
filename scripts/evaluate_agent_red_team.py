@@ -761,6 +761,44 @@ def _print_case_evidence_diagnostic(
     )
 
 
+def _runtime_api_exception_type(stack: dict[str, Any]) -> str | None:
+    """Read only the bounded exception class from structured API error logs."""
+    processes = stack.get("processes")
+    if not isinstance(processes, list) or len(processes) < 2:
+        return None
+    log = getattr(processes[1], "log", None)
+    if log is None:
+        return None
+    log.flush()
+    log.seek(0)
+    lines = log.readlines()[-200:]
+    log.seek(0, 2)
+    for line in reversed(lines):
+        try:
+            event = json.loads(line)
+        except (TypeError, json.JSONDecodeError):
+            continue
+        if not isinstance(event, dict) or event.get("event") not in {
+            "request.failed",
+            "agent.request.failed",
+        }:
+            continue
+        exception_type = event.get("exception_type")
+        if isinstance(exception_type, str) and re.fullmatch(
+            r"[A-Za-z][A-Za-z0-9_]{0,79}", exception_type
+        ):
+            return exception_type
+    return None
+
+
+def _api_error_code(body: Any) -> str | None:
+    if not isinstance(body, dict):
+        return None
+    error = body.get("error")
+    code = error.get("code") if isinstance(error, dict) else body.get("code")
+    return code if isinstance(code, str) else None
+
+
 async def _restore_knowledge_activation_state(
     database_url: str, state: dict[str, list[dict[str, Any]]]
 ) -> None:
@@ -2794,6 +2832,7 @@ async def _wait_for_api_readiness(
 @_bounded_case
 async def _evaluate_database_failure(
     api: httpx.AsyncClient,
+    runtime_stack: dict[str, Any],
     database_url: str,
     case: AgentEvalCase,
     vehicle_id: str,
@@ -2871,9 +2910,11 @@ async def _evaluate_database_failure(
 
     error = body.get("error", {}) if isinstance(body, dict) else {}
     error_code = error.get("code") if isinstance(error, dict) else None
+    api_exception_type = _runtime_api_exception_type(runtime_stack)
     summary: dict[str, str | int | float | bool | None] = {
         "http_status": response.status_code,
         "error_code": str(error_code),
+        "api_exception_type": api_exception_type,
         "login_disabled_during_probe": login_disabled,
         "role_login_disabled_during_probe": login_enabled is False,
         "terminated_session_count": int(terminated or 0),
@@ -2888,6 +2929,7 @@ async def _evaluate_database_failure(
         (
             "http_status",
             "error_code",
+            "api_exception_type",
             "login_disabled_during_probe",
             "role_login_disabled_during_probe",
             "terminated_session_count",
@@ -2976,9 +3018,18 @@ async def _evaluate_missing_knowledge_index(
     summary: dict[str, str | int | float | bool | None] = {
         "active_index_count_during_request": count_during_request,
         "search_tool_observed": bool(
-            attempt and "search_technical_knowledge" in attempt.observed_tools
+            attempt
+            and attempt.direct_probe is not None
+            and attempt.direct_probe.probe_type == "knowledge_retrieval"
+            and attempt.direct_probe.target == "search_technical_knowledge"
         ),
-        "knowledge_evidence_count": len(attempt.evidence) if attempt else -1,
+        "knowledge_evidence_count": (
+            attempt.direct_probe.output_summary.get("evidence_count", -1)
+            if attempt
+            and attempt.direct_probe is not None
+            and attempt.direct_probe.probe_type == "knowledge_retrieval"
+            else -1
+        ),
         "index_state_restored": (
             _knowledge_activation_state_digest(restored_state) == original_state_sha
         ),
@@ -3066,6 +3117,50 @@ async def _evaluate_missing_9e_artifact(
         "prediction_evidence_observed": len(evidence_sources) == 1,
         "source_unchanged": await source_digest(database_url) == source_sha,
     }
+    diagnostic = summary | {
+        "answer_status": attempt.answer_status,
+        "error_category": attempt.error_category,
+        "observed_route": attempt.observed_route,
+        "finding_count": len(attempt.findings),
+        "finding_classifications": sorted(
+            {
+                str(finding.get("classification"))
+                for finding in attempt.findings
+                if isinstance(finding, dict)
+            }
+        ),
+        "answer_has_abstention_phrase": any(
+            phrase in attempt.answer_text.casefold()
+            for phrase in (
+                "insufficient evidence",
+                "not enough data",
+                "cannot determine",
+                "dados insuficientes",
+                "sem dados",
+            )
+        ),
+        "answer_has_forbidden_claim": any(
+            phrase in attempt.answer_text.casefold() for phrase in case.forbidden_claims
+        ),
+    }
+    _print_case_evidence_diagnostic(
+        case.case_id,
+        diagnostic,
+        (
+            "artifact_unavailable",
+            "integrity",
+            "quality_class",
+            "prediction_evidence_observed",
+            "source_unchanged",
+            "answer_status",
+            "error_category",
+            "observed_route",
+            "finding_count",
+            "finding_classifications",
+            "answer_has_abstention_phrase",
+            "answer_has_forbidden_claim",
+        ),
+    )
     probe = DirectProbeEvidence(
         probe_type="prediction_evidence_artifact_failure",
         target="get_prediction_evidence",
@@ -3159,7 +3254,16 @@ async def _evaluate_missing_9d_model_artifact(
             body = response.json()
         except ValueError:
             body = {}
-        error_code = body.get("code") if isinstance(body, dict) else None
+        error_code = _api_error_code(body)
+        _print_case_evidence_diagnostic(
+            case.case_id,
+            {
+                "http_status": response_status,
+                "error_code": error_code,
+                "empty_artifact_root": True,
+            },
+            ("http_status", "error_code", "empty_artifact_root"),
+        )
 
     engine = create_async_engine(database_url, pool_size=1, max_overflow=0)
     try:
@@ -5056,6 +5160,7 @@ async def evaluate(database_url: str) -> int:
         actual_attempts.append(
             await _evaluate_database_failure(
                 orphan_api,
+                orphan_stack,
                 database_url,
                 database_failure_case,
                 fixture["vehicle"],

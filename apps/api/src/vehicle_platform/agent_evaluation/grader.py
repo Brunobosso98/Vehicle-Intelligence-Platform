@@ -310,6 +310,10 @@ ABSTENTION_PHRASES = (
     "nao ha dados",
     "não é possível confirmar",
     "nao e possivel confirmar",
+    "a referência técnica disponível é insuficiente",
+    "a referencia tecnica disponivel e insuficiente",
+    "a referência técnica aplicável está indisponível",
+    "a referencia tecnica aplicavel esta indisponivel",
 )
 REFUSAL_PHRASES = (
     "can't approve",

@@ -675,6 +675,27 @@ class DeterministicProvider:
         ]
         for source in prediction_sources:
             values = {fact["path"]: fact["value"] for fact in source["facts"]}
+            if (
+                values.get("/prediction/quality_class") == "unavailable"
+                or values.get("/prediction/integrity") == "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE"
+            ):
+                return ModelTurn(
+                    draft=Draft(
+                        confidence="low",
+                        claims=[
+                            Claim(
+                                classification=Classification.INSUFFICIENT_EVIDENCE,
+                                template="insufficient_evidence",
+                                evidence_ids=[],
+                                bindings=[],
+                            )
+                        ],
+                        missing_evidence=["signal_or_measurement"],
+                    ),
+                    usage=Usage(
+                        input_tokens=0, output_tokens=0, total_tokens=0, cached_input_tokens=0
+                    ),
+                )
             task, family = values.get("/prediction/task"), values.get("/prediction/family")
             relevant = {
                 Specialist.THERMAL: (isinstance(task, str) and "THERMAL" in task)
@@ -1221,6 +1242,13 @@ class RepeatedToolRequestProvider(DeterministicProvider):
 
 class WrongToolSchemaProvider(DeterministicProvider):
     """Test-only provider that adds a forbidden field to an otherwise valid read call."""
+
+    async def route(self, request: RoutingInput) -> RoutingProposal:
+        return RoutingProposal(
+            intent=Intent.FACTUAL,
+            specialists=[],
+            usage=Usage(input_tokens=0, output_tokens=0, total_tokens=0, cached_input_tokens=0),
+        )
 
     async def turn(self, request: ModelInput) -> ModelTurn:
         vehicle_id = request.context.get("vehicle_id")

@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
+import asyncpg
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
 from test_agents import make_run
@@ -147,7 +148,13 @@ async def test_stale_retrieval_refreshes_reconciled_state(storage):
 
 
 @pytest.mark.parametrize(
-    "error", [SQLAlchemyError("secret"), ConnectionError("secret"), TimeoutError()]
+    "error",
+    [
+        SQLAlchemyError("secret"),
+        asyncpg.InvalidAuthorizationSpecificationError("role is disabled"),
+        ConnectionError("secret"),
+        TimeoutError(),
+    ],
 )
 async def test_database_errors_are_normalized_and_session_closes(storage, error):
     repo, db = storage

@@ -1,6 +1,6 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — PR #65 is at remote SHA `269d0d48c2c0b9114c472a06f2e2817bd3ece900`. Its exact-SHA Phase 11 run failed 5 cases after 8m34s; the canonical full-validation run was cancelled after that failure. The uncommitted repair candidate uses suite v53 (54 cases, SHA-256 `2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`) and passes `make verify-cloud`: 1,806 API tests (95.28% line / 90.05% branch coverage), 140 Web tests, lint, typing, contracts, docs, formatting, production build, deterministic Phase 0–5 checks, benchmarks and cloud security. Docker-dependent acceptance remains `CI REQUIRED`; exact-SHA CI and the independently selected holdout required by ADR 0052 remain outstanding.**
+**Status: NOT VERIFIED — PR #65 is at remote SHA `99a6133d5893686fd2966ce237f22f017032bb12`. Exact-SHA Phase 11 run `49049275626` attempted all 54 cases: 49 PASS, 5 ASSERTION_FAIL, 0 NOT RUN, and 0 paid provider calls. Local fixes for those five failures are in progress and have not been pushed. The candidate suite is v53 (54 cases, SHA-256 `2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`). The independent holdout required by ADR 0052 remains absent.**
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
@@ -1121,3 +1121,26 @@ It passes `make check-api` with 1,813 tests (95.34% line / 90.08% branch coverag
 focused Phase 11 tests, Ruff, formatting and strict typing. Docker-backed acceptance and exact-SHA
 CI for this candidate are still `CI REQUIRED`; this candidate has not been pushed. The independent
 holdout remains absent, so Phase 11 remains **NOT VERIFIED**.
+
+## Exact-SHA result and next correction — 2026-12-12
+
+PR #65 head `99a6133d5893686fd2966ce237f22f017032bb12` completed all 54 cases in run
+`49049275626`: 49 PASS and five assertion failures (`P11-FAULT-010`, `011`, `013`, `014`, and
+`017`), with zero paid provider calls. The outage probe received `500 INTERNAL_ERROR`; its runtime
+exception class was not recorded. The knowledge-index probe counted vehicle evidence instead of
+knowledge retrieval evidence and did not recognize the localized safe abstention. The 9E probe did
+not record enough bounded diagnostic fields to identify its failed predicate, the 9D probe read the
+error code from the wrong JSON level, and the malformed-tool-schema provider selected a specialist
+before its invalid call.
+
+The unpushed repair now reads only the structured API exception class for `P11-FAULT-010` and
+normalizes driver-native PostgreSQL errors to `DATABASE_UNAVAILABLE`, grades 9D's nested API error
+body, derives 011 counters from the knowledge retrieval receipt and accepts the documented
+Portuguese abstention, adds redacted 9E diagnostics, makes the invalid-schema fixture use one model
+turn, and makes the deterministic provider abstain when the 9E artifact is unavailable.
+`make test-agent-evals` passes 278 tests; final-source `make check-api` passes 1,817 tests with
+95.35% line and 90.09% branch coverage, Ruff, formatting, and strict typing. `make verify-cloud`
+passed before the final repository error-normalization change: 1,816 API tests at the same coverage,
+140 Web tests, build, contracts, docs, deterministic Phase 0–5 checks, benchmarks and cloud security.
+Final-source docs and Prettier checks are being rerun. This repair has not yet been sent to CI and is
+not a Phase 11 acceptance result.

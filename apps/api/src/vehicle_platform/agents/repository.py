@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Protocol, cast
 from uuid import UUID
 
+import asyncpg  # type: ignore[import-untyped]
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,7 +52,7 @@ class AgentRepository:
             if driver is not None:
                 driver.terminate()
             raise
-        except (SQLAlchemyError, OSError, TimeoutError):
+        except (SQLAlchemyError, asyncpg.PostgresError, OSError, TimeoutError):
             raise AgentError("database_unavailable") from None
         finally:
             if watchdog is not None:
