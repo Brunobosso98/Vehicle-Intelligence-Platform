@@ -203,9 +203,22 @@ complete merely because a scenario is present in JSON.
   was cancelled during Phase 7C and is incomplete. Local changes now add per-case and suite timeouts
   plus a bounded progress artifact, but have not been pushed or exercised in Docker.
 - PR #65 is an open draft to `main` and is unmerged. Phase 11 is **NOT VERIFIED**. The independent
-  holdout remains absent; the latest exact-SHA acceptance result is unknown; broad metamorphic,
-  resource-pressure, Phase 7B/9F/10 adversarial coverage, and the Phase 7D equivalent-oracle
-  crosswalk remain open; final-SHA acceptance and canonical full validation are required.
+  holdout remains absent; exact-SHA run `296a645` lost its hosted runner before producing a report;
+  broad metamorphic, resource-pressure, Phase 7B/9F/10 adversarial coverage, and the Phase 7D
+  equivalent-oracle crosswalk remain open. Corrected final-SHA acceptance and canonical full
+  validation are required.
+
+### Runner-loss investigation — 2026-12-13
+
+- Exact-SHA workflow run `49052761289` on `296a64540848a37ce6a81a2710375e561f1c5777` ended with
+  the Phase 11 command still marked `in_progress`, no uploaded report, and a GitHub annotation
+  stating that the hosted runner lost communication. The test script had installed host-wide
+  OUTPUT chains that rejected every connection except loopback and the disposable database. This
+  also blocked the runner's already-open Actions control connection. The rules now preserve only
+  `ESTABLISHED,RELATED` connections while continuing to reject new off-host connections; a
+  command-level regression test checks both IPv4 and IPv6 rule order. Docker is unavailable in the
+  local environment, so the kernel fence still requires exact-SHA CI execution. This diagnosis and
+  local correction do not establish Phase 11 acceptance.
 
 ## Previous worktree update — suite v42 (superseded by v43)
 

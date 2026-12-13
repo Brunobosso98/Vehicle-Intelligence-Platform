@@ -4218,15 +4218,15 @@
     "semantic_hash": ""
   },
   "docs/security/phase-11-agent-red-team.md": {
-    "mtime": 1797109962.8700256,
-    "seen": 1797117441.9032784,
-    "ast_hash": "258c9541c4986e14c24058050ea8b17b",
+    "mtime": 1797129515.5980136,
+    "seen": 1797129623.8466458,
+    "ast_hash": "dc751c88e92877a6afbd708001ec1ba4",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-acceptance.md": {
-    "mtime": 1797125731.9300303,
-    "seen": 1797126143.8819528,
-    "ast_hash": "b349a052b6cded7f0399d3e2d6dcfef3",
+    "mtime": 1797126244.6900415,
+    "seen": 1797129623.8466623,
+    "ast_hash": "3f1604213d1c95bfc97b8767fdd0544f",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-provider-caveats.md": {
@@ -4242,15 +4242,15 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-reliability-evaluation.md": {
-    "mtime": 1797125738.4140317,
-    "seen": 1797126143.8819566,
-    "ast_hash": "16a6b210f396534e2e94083a4427abde",
+    "mtime": 1797126251.454042,
+    "seen": 1797129623.846666,
+    "ast_hash": "37586dd63b04bb603c4a8a8081d4bbd8",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-traceability-ledger.md": {
-    "mtime": 1797109962.8700256,
-    "seen": 1797117441.903299,
-    "ast_hash": "e4c848918f190935347701d6760989fc",
+    "mtime": 1797129543.2900174,
+    "seen": 1797129623.8466673,
+    "ast_hash": "a8a42054aefb7c48c35d0d043cba9dd3",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/privacy.py": {
@@ -4374,9 +4374,9 @@
     "semantic_hash": ""
   },
   "scripts/phase11-validation.sh": {
-    "mtime": 1795471517.166531,
-    "seen": 1795472508.9552276,
-    "ast_hash": "def69977c98a11ed98a9057aadaabc93",
+    "mtime": 1797129746.1420193,
+    "seen": 1797129771.0436623,
+    "ast_hash": "196871652e45e53caf6083c54d1e0f7f",
     "semantic_hash": ""
   },
   "evals/phase11/suite-v18.json": {
@@ -4665,6 +4665,18 @@
     "mtime": 1797117405.5340214,
     "seen": 1797117441.903044,
     "ast_hash": "e1d6f1b4682104a768f199337b105427",
+    "semantic_hash": ""
+  },
+  "apps/api/tests/unit/test_phase11_egress_fence.py": {
+    "mtime": 1797129515.5980136,
+    "seen": 1797129623.846031,
+    "ast_hash": "ec743fc3baec621b1024c03ce0e7cf67",
+    "semantic_hash": ""
+  },
+  "scripts/lib/phase11-egress-fence.sh": {
+    "mtime": 1797129515.5980136,
+    "seen": 1797129623.8463275,
+    "ast_hash": "0e791bf986e3a790da7b9bf2166e088f",
     "semantic_hash": ""
   }
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib/phase11-egress-fence.sh
 
 project="vehicle-platform-phase11-$$"
 export TEST_KAFKA_PORT="${TEST_KAFKA_PORT:-20136}"
@@ -76,18 +77,11 @@ for firewall_tool in iptables ip6tables; do
 done
 "${firewall_privilege[@]}" iptables -N "$firewall_chain"
 firewall_v4_created=1
-"${firewall_privilege[@]}" iptables -A "$firewall_chain" -o lo -j ACCEPT
-# Docker DNATs the disposable PostgreSQL loopback-published port onto its bridge.
-# Permit only the disposable database container's private address and PostgreSQL port.
-"${firewall_privilege[@]}" iptables -A "$firewall_chain" \
-  -p tcp -d "$db_ip/32" --dport 5432 -j ACCEPT
-"${firewall_privilege[@]}" iptables -A "$firewall_chain" -j REJECT
-"${firewall_privilege[@]}" iptables -I OUTPUT 1 -j "$firewall_chain"
+phase11_add_ipv4_egress_fence_rules \
+  "$firewall_chain" "$db_ip" "${firewall_privilege[@]}"
 "${firewall_privilege[@]}" ip6tables -N "$firewall_chain"
 firewall_v6_created=1
-"${firewall_privilege[@]}" ip6tables -A "$firewall_chain" -o lo -j ACCEPT
-"${firewall_privilege[@]}" ip6tables -A "$firewall_chain" -j REJECT
-"${firewall_privilege[@]}" ip6tables -I OUTPUT 1 -j "$firewall_chain"
-echo "Phase 11 deterministic acceptance egress is restricted to loopback."
+phase11_add_ipv6_egress_fence_rules "$firewall_chain" "${firewall_privilege[@]}"
+echo "Phase 11 deterministic acceptance egress fence installed."
 apps/api/.venv/bin/python scripts/evaluate_agent_red_team.py \
   | tee "$evidence/evaluate_agent_red_team.log"
