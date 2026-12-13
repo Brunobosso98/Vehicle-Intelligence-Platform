@@ -422,3 +422,18 @@ focused tests; `make docs-check` and Prettier pass. Exact-SHA CI for this candid
 Docker-backed acceptance, is pending. The independent holdout required for final acceptance is
 still absent under ADR 0052; no ledger status is promoted based on these local results, and Phase 11
 remains **NOT VERIFIED**.
+
+## Exact-SHA follow-up — 2026-12-13
+
+Exact-SHA run `49060246163` on `634f40dfb07da80e847636277e4a9f96fc803921` attempted all 54 cases:
+53 passed, and only `P11-FAULT-013` failed. Its independent probe confirmed an unavailable model
+artifact with high input-data quality and unchanged source state. The remaining predictive finding
+came from `Supervisor.run()` calling `prediction_answer()` directly; this path bypassed the provider
+abstention guard and treated the unverifiable snapshot as eligible for a current assessment.
+
+The current correction rejects predictive synthesis when `artifact_availability` is not
+`VERIFIED`; explicitly historical recorded-output questions keep the documented limitation. The
+current source passes `make check-api` with 1,819 tests, 95.34% line coverage and 90.05% branch
+coverage, Ruff, formatting and strict typing. Exact-SHA CI is pending and Docker validation is
+`CI REQUIRED` locally. No ledger status is promoted. The independent holdout remains absent under
+ADR 0052; Phase 11 remains **NOT VERIFIED**.

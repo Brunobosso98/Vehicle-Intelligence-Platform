@@ -1166,3 +1166,19 @@ Prettier accepts both updated documents. The exact-SHA quality job for 9e failed
 before tests; the local format and security-lint corrections are included in this candidate. The
 new exact-SHA CI and Docker validation are pending. The independent holdout is still absent under
 ADR 0052, so Phase 11 remains **NOT VERIFIED**.
+
+## Exact-SHA follow-up — 2026-12-13
+
+Run `49060246163` on SHA `634f40dfb07da80e847636277e4a9f96fc803921` completed 54 cases: 53 PASS,
+with only `P11-FAULT-013` failing; paid provider calls remained zero. The independent probe proved
+`artifact_availability=UNAVAILABLE`, integrity `VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE`,
+`quality_class=high`, and unchanged source data. The remaining `MODEL_CLASSIFICATION` came from the
+supervisor's direct `prediction_answer()` synthesis path, which bypasses the provider and had
+accepted the historical snapshot integrity state for a current assessment.
+
+The corrected grounding rule blocks predictive claims when the artifact is unavailable, while an
+explicit request for the historical recorded output retains its existing limitation. Both the new
+assessment-abstention test and the existing historical-output test pass. Final-source `make check-api`
+passes 1,819 tests with 95.34% line and 90.05% branch coverage, Ruff, formatting and strict typing.
+The new exact-SHA CI is pending; local Docker is unavailable. ADR 0052's independent holdout remains
+absent, so Phase 11 remains **NOT VERIFIED**.

@@ -354,6 +354,30 @@ def test_unavailable_snapshot_is_limited_to_historical_recorded_output():
     assert any("artefato histórico" in item for item in answer.limitations)
 
 
+def test_unavailable_artifact_abstains_from_prediction_assessment():
+    vehicle = uuid4()
+    projected = projection(
+        vehicle_id=vehicle,
+        integrity="VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE",
+        artifact_availability="UNAVAILABLE",
+    )
+    registry = EvidenceRegistry(
+        uuid4(), vehicle, 20, selected_prediction_ids=(projected.evidence_id,)
+    )
+    add_prediction(registry, projected)
+
+    answer = prediction_answer(
+        registry,
+        VehicleContext(vehicle_id=vehicle, as_of=NOW),
+        "prediction",
+        question="Assess the registered synthetic prediction evidence and state its limits.",
+    )
+
+    assert len(answer.findings) == 1
+    assert answer.findings[0].classification is Classification.DATA_GAP
+    assert answer.findings[0].template == "prediction_insufficient"
+
+
 def test_projection_rejects_foreign_source_vehicle_and_unselected_evidence():
     vehicle = uuid4()
     foreign = projection(vehicle_id=uuid4())
