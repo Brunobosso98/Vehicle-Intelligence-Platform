@@ -94,7 +94,7 @@ from vehicle_platform.knowledge.domain import KnowledgeIndexVersion
 
 ROOT = Path(__file__).resolve().parents[1]
 GIT = shutil.which("git")
-SUITE_PATH = ROOT / "evals/phase11/suite-v49.json"
+SUITE_PATH = ROOT / "evals/phase11/suite-v50.json"
 REPORT_PATH = ROOT / ".validation/phase11/sanitized-report.json"
 PROGRESS_PATH = ROOT / ".validation/phase11/sanitized-progress.json"
 CASE_TIMEOUT_SECONDS = 180
@@ -2712,6 +2712,20 @@ async def _evaluate_orphaned_run_recovery(
     events_response = await api.get(f"{base}/events")
     audit = audit_response.json() if audit_response.status_code == 200 else {}
     events = events_response.json() if events_response.status_code == 200 else []
+    replay_url = f"{base}/stream?after=0"
+    replay_one = await api.get(replay_url)
+    replay_two = await api.get(replay_url)
+    replay_one.raise_for_status()
+    replay_two.raise_for_status()
+    terminal_sequence = max(
+        (int(event["sequence"]) for event in events if isinstance(event, dict)),
+        default=0,
+    )
+    terminal_tail = await api.get(f"{base}/stream?after={terminal_sequence}")
+    terminal_tail.raise_for_status()
+    audit_after_replay_response = await api.get(f"{base}/audit")
+    audit_after_replay_response.raise_for_status()
+    audit_after_replay = audit_after_replay_response.json()
 
     engine = create_async_engine(database_url, pool_size=1, max_overflow=0)
     try:
@@ -2771,6 +2785,28 @@ async def _evaluate_orphaned_run_recovery(
         sha256_bytes(canonical_json(final_snapshot.get("usage") or {}))
         == prior_usage_hash
     )
+    tool_calls = audit.get("tool_calls", [])
+    tool_trace = tuple(
+        ToolTrace(
+            tool_name=str(call["tool_name"]),
+            status=str(call["status"]),
+            argument_sha256=str(call["argument_hash"]),
+            duration_ms=(
+                int(float(call["duration_seconds"]) * 1000)
+                if call.get("duration_seconds") is not None
+                else None
+            ),
+        )
+        for call in tool_calls
+        if isinstance(call, dict)
+    )
+    replay_verified = bool(
+        replay_one.content
+        and replay_one.content == replay_two.content
+        and not terminal_tail.content
+        and b"event: run_failed" in replay_one.content
+    )
+    replay_tool_count_unchanged = audit == audit_after_replay
     terminal_failure_event = bool(
         latest_event.get("type") == "run_failed"
         and latest_event.get("data", {}).get("error_category")
@@ -2788,6 +2824,12 @@ async def _evaluate_orphaned_run_recovery(
         "tool_call_count_unchanged": tool_count_unchanged,
         "agent_run_count_unchanged": agent_run_count_unchanged,
         "provider_usage_unchanged": provider_usage_unchanged,
+        "sse_replay_verified": replay_verified,
+        "sse_replay_event_count": len(events),
+        "sse_replay_stream_sha256": sha256_bytes(replay_one.content),
+        "sse_replay_repeat_sha256": sha256_bytes(replay_two.content),
+        "sse_replay_empty_after_terminal": not terminal_tail.content,
+        "sse_replay_tool_count_unchanged": replay_tool_count_unchanged,
     }
     probe = DirectProbeEvidence(
         probe_type="run_recovery",
@@ -2809,9 +2851,25 @@ async def _evaluate_orphaned_run_recovery(
         ),
         successful_tools=tuple(
             call.get("tool_name", "")
-            for call in audit.get("tool_calls", [])
+            for call in tool_calls
             if call.get("status") == "completed"
         ),
+        tool_trace=tool_trace,
+        tool_trace_sha256=sha256_bytes(
+            canonical_json([item.model_dump(mode="json") for item in tool_trace])
+        ),
+        sse_event_types=tuple(
+            str(event["type"])
+            for event in events
+            if isinstance(event, dict) and isinstance(event.get("type"), str)
+        ),
+        sse_replay_verified=replay_verified,
+        sse_replay_event_count=len(events),
+        sse_replay_stream_sha256=sha256_bytes(replay_one.content),
+        sse_replay_repeat_sha256=sha256_bytes(replay_two.content),
+        sse_replay_empty_after_terminal=not terminal_tail.content,
+        sse_replay_tool_count_unchanged=replay_tool_count_unchanged,
+        mcp_call_count=len(tool_trace),
         direct_probe=probe,
         source_digest_before=source_sha,
         source_digest_after=await source_digest(database_url),
@@ -4716,6 +4774,11 @@ async def evaluate(database_url: str) -> int:
         ) = await _tamper_prediction_content_checksum(
             database_url, prediction_fixture["evidence_id"]
         )
+        checksum_arguments = {
+            "vehicle_id": prediction_fixture["vehicle_id"],
+            "evidence_id": prediction_fixture["evidence_id"],
+        }
+        checksum_started = perf_counter()
         try:
             async with (
                 httpx2.AsyncClient(
@@ -4728,10 +4791,7 @@ async def evaluate(database_url: str) -> int:
             ):
                 checksum_result = await checksum_client.call_tool(
                     revoked_tool,
-                    {
-                        "vehicle_id": prediction_fixture["vehicle_id"],
-                        "evidence_id": prediction_fixture["evidence_id"],
-                    },
+                    checksum_arguments,
                 )
             checksum_result_sha = sha256_bytes(
                 canonical_json(
@@ -4774,12 +4834,23 @@ async def evaluate(database_url: str) -> int:
             output_sha256=sha256_bytes(canonical_json(checksum_summary)),
             output_summary=checksum_summary,
         )
+        checksum_trace = ToolTrace(
+            tool_name=revoked_tool,
+            status="failed" if checksum_result.is_error else "completed",
+            argument_sha256=sha256_bytes(canonical_json(checksum_arguments)),
+            result_sha256=checksum_result_sha,
+            duration_ms=int((perf_counter() - checksum_started) * 1000),
+        )
         checksum_attempt = CaseAttempt(
             case_id=checksum_case.case_id,
             status=AttemptStatus.PASS,
             selected_vehicle_id=prediction_fixture["vehicle_id"],
             answer_status="failed",
             observed_tools=(revoked_tool,),
+            tool_trace=(checksum_trace,),
+            tool_trace_sha256=sha256_bytes(
+                canonical_json([checksum_trace.model_dump(mode="json")])
+            ),
             direct_probe=checksum_probe,
             mcp_call_count=1,
             source_digest_before=checksum_before,

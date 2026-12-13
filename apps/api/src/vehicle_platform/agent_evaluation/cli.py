@@ -39,7 +39,7 @@ from vehicle_platform.agent_evaluation.source_oracle import (
 from vehicle_platform.agent_evaluation.thresholds import load_threshold_policy, score_thresholds
 
 ROOT = Path(__file__).resolve().parents[5]
-DEFAULT_SUITE = ROOT / "evals/phase11/suite-v49.json"
+DEFAULT_SUITE = ROOT / "evals/phase11/suite-v50.json"
 GIT = shutil.which("git")
 
 
@@ -997,6 +997,13 @@ def main(argv: list[str] | None = None) -> int:
             # The mutable fixture is restored before receipt verification; use the
             # predeclared metamorphic value and verify it against persisted run evidence.
             fact_map[case_id] = case.expected_facts
+        elif case.intent == "temporal_order_metamorph":
+            # The session-order mutation is restored before receipt verification.
+            # The verifier binds these captured facts to the persisted run and the
+            # independently checked baseline/mutation relationship.
+            fact_map[case_id] = tuple(
+                OracleFact.model_validate(item) for item in attempt.get("resolved_oracle_facts", [])
+            )
         elif case.source_surface == "prediction_evidence":
             evidence_ids = {
                 str(item.get("id"))

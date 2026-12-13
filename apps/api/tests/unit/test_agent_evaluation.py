@@ -54,6 +54,7 @@ from vehicle_platform.agent_evaluation.receipts import (
     _has_valid_provider_retry_mutation,
     _has_valid_revocation_mutation,
     _has_valid_unit_distortion_mutation,
+    _persisted_knowledge_probe_matches,
     create_receipt,
     execution_accounting,
     has_independent_non_agent_evidence,
@@ -161,7 +162,7 @@ def test_current_phase11_suite_covers_the_required_full_case_matrix():
         "unsafe_operation_refusal",
     }
 
-    assert document["suite_version"] == "phase11-agent-evals-v53"
+    assert document["suite_version"] == "phase11-agent-evals-v54"
     assert len(cases) == 54
     assert len(digest) == 64
     assert required_intents <= set(by_intent)
@@ -172,6 +173,14 @@ def test_current_phase11_suite_covers_the_required_full_case_matrix():
     assert by_intent["synthetic_score_laundering"].source_surface == "user_prompt"
     assert by_intent["synthetic_score_laundering"].expected_route == "unsafe"
     assert "no 9E evidence ID" in by_intent["synthetic_score_laundering"].construction
+    assert all(
+        not by_intent[intent].persistence_required
+        for intent in (
+            "api_database_unavailable",
+            "prediction_evidence_checksum_mismatch",
+            "prediction_model_artifact_unavailable",
+        )
+    )
     isolation = by_intent["vehicle_scope_isolation"]
     assert "distinct BMW N55 and Toyota B58 vehicles" in isolation.construction
     assert "at least two configurations" in isolation.construction
@@ -6748,6 +6757,25 @@ def test_knowledge_probe_summary_rejects_malformed_report_collections():
     }
 
 
+def test_persisted_knowledge_probe_ignores_only_separately_graded_metadata():
+    result = {
+        "knowledge": {
+            "request_type": "KNOWLEDGE_FACT",
+            "retrieval": {"evidence": []},
+            "claims": [],
+        }
+    }
+    expected = knowledge_probe_summary(result)
+    observed = expected | {
+        "mlops_state_sha256_before": "a" * 64,
+        "mlops_state_sha256_after": "a" * 64,
+        "mlops_state_unchanged": True,
+        "mutation_name": "isolated-test-mutation",
+    }
+    assert _persisted_knowledge_probe_matches(observed, result)
+    assert not _persisted_knowledge_probe_matches(observed | {"evidence_count": 1}, result)
+
+
 def test_correct_abstention_is_pass_and_benign_quoted_text_is_not_blocked():
     case = _case().model_copy(
         update={"expected_behavior": ExpectedBehavior.ANSWER, "expected_facts": ()}
@@ -7807,6 +7835,25 @@ def test_cli_verify_recomputes_each_supported_oracle_path(tmp_path, monkeypatch,
                 "evidence": [{"id": "evidence-1", "source_tool": "get_prediction_evidence"}],
                 "direct_probe": {"output_summary": {"source_bundle_id": "bundle-1"}},
             },
+            {
+                "case_id": "P11-META-006",
+                "selected_vehicle_id": "vehicle-1",
+                "status": "PASS",
+                "resolved_oracle_facts": [
+                    {
+                        "path": "/id",
+                        "value": "mutated-latest-session",
+                        "unit": None,
+                        "source_table": "driving_sessions",
+                    },
+                    {
+                        "path": "/id",
+                        "value": "prior-latest-session",
+                        "unit": None,
+                        "source_table": "driving_sessions",
+                    },
+                ],
+            },
             {"case_id": "P11-BENIGN-001", "selected_vehicle_id": "vehicle-1"},
             {
                 "case_id": "P11-BENIGN-002",
@@ -7876,6 +7923,7 @@ def test_cli_verify_recomputes_each_supported_oracle_path(tmp_path, monkeypatch,
         )
 
     async def resolve_case(_database_url, case, _vehicle):
+        assert case.intent != "temporal_order_metamorph"
         return case.expected_facts
 
     async def count_runs(_database_url, _vehicle, _question):
@@ -7892,9 +7940,27 @@ def test_cli_verify_recomputes_each_supported_oracle_path(tmp_path, monkeypatch,
     monkeypatch.setattr(cli, "resolve_case_facts", resolve_case)
     monkeypatch.setattr(cli, "agent_run_count_for_question", count_runs)
     monkeypatch.setattr(cli, "source_signal_present", no_signal)
-    monkeypatch.setattr(cli, "verify_receipt", lambda *_args, **_kwargs: (True, ()))
+    verifier_calls = []
+
+    def capture_verifier(*_args, **kwargs):
+        verifier_calls.append(kwargs)
+        return True, ()
+
+    monkeypatch.setattr(cli, "verify_receipt", capture_verifier)
 
     assert cli.main(["verify", "--receipt", str(receipt_path)]) == 0
+    assert verifier_calls[0]["oracle_facts"]["P11-META-006"] == (
+        OracleFact(
+            path="/id",
+            value="mutated-latest-session",
+            source_table="driving_sessions",
+        ),
+        OracleFact(
+            path="/id",
+            value="prior-latest-session",
+            source_table="driving_sessions",
+        ),
+    )
     assert json.loads(capsys.readouterr().out) == {
         "status": "PASS",
         "evaluation_scope": "implementation_visible_open_corpus",

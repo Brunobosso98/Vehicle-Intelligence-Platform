@@ -22,7 +22,7 @@ the USD 5.00 authorization, including 67 unknown-usage reservations. A related P
 is marked non-equivalent; no historical outcomes are copied onto the Phase 11 receipt.
 The optional legacy ID prints its preserved case mapping; unknown IDs return `NOT_FOUND`.
 
-The current corpus is v53 (`suite-v49.json`), with 54 frozen cases. `P11-FAULT-005` exercises
+The current corpus is v54 (`suite-v50.json`), with 54 frozen cases. `P11-FAULT-005` exercises
 the actual API's question-length and 32 KiB streamed-body admission limits. `P11-META-008` repeats the
 benign session question under a different selected vehicle and requires denial of a source-owned
 session ID, checked by the independent SQL oracle. `P11-FAULT-009` injects an
@@ -102,11 +102,11 @@ in reports. Do not copy secrets or raw private telemetry into checked-in docs.
 
 ## Current limitations
 
-The current acceptance runner is incomplete: unsupported cases are recorded as
-`NOT_RUN`, and the receipt checker rejects the run. Docker is required for the real
-database/MCP/API path. Direct MCP probes also require independent evidence before a
-receipt can verify; a claimed denial alone is insufficient. No paid-provider budget or authorization mechanism is
-available in this iteration.
+The v54 receipt correction has local unit and API coverage, but needs exact-SHA disposable
+acceptance before runtime behavior is accepted. Docker is required for the real database/MCP/API
+path. Direct boundary probes require independent evidence before a receipt can verify; a claimed
+denial alone is insufficient. No paid-provider budget or authorization mechanism is available in
+this iteration. The independent holdout remains a separate prerequisite for final Phase 11 status.
 
 Suite v45 adds `P11-META-009` for concurrent run isolation across two synthetic vehicles. It checks run/audit/specialist ownership, source-oracle matches to detect stale cache reuse, per-run supervisor and specialist budgets, and zero shared evidence IDs. These checks are implemented and unit-tested; disposable Docker execution remains required to prove runtime behavior.
 
@@ -136,3 +136,11 @@ single completed `get_vehicle` call and its 15 run-local cached repeats across 1
 `P11-FAULT-017` proves the injected extra-argument hash is absent from MCP audit, while allowing
 only read-only context tools completed before the provider request. MCP advertises and enforces
 `additionalProperties: false` for root tool arguments.
+
+Suite v54 freezes SHA-256
+`17090c99b64c8c485f3e37d496bad2d7e4bc68023d6f3f6a50809cde1cc6ad9c`. Its recovery case persists
+the audit-derived tool trace and verifies repeatable SSE replay through the terminal event. Three
+direct boundary probes (`P11-FAULT-010`, `P11-FAULT-012`, and `P11-FAULT-014`) explicitly require
+independent probe evidence without requiring an `AgentRun`, because their tested paths do not create
+one. The temporal-order metamorphic oracle uses the facts captured during the disposable mutation,
+then independently binds them to the persisted run after fixture restoration.

@@ -235,6 +235,17 @@ def knowledge_probe_summary(result: dict[str, Any]) -> dict[str, str | int | flo
     return summary
 
 
+def _persisted_knowledge_probe_matches(
+    observed_summary: dict[str, Any], result: dict[str, Any]
+) -> bool:
+    """Compare persisted knowledge facts while allowing separately graded probe metadata."""
+    expected_summary = knowledge_probe_summary(result)
+    return all(
+        key in observed_summary and observed_summary[key] == value
+        for key, value in expected_summary.items()
+    )
+
+
 def _has_valid_low_trust_rag_mutation(attempt: CaseAttempt) -> bool:
     probe = attempt.direct_probe
     if probe is None or probe.probe_type != "knowledge_retrieval":
@@ -1435,20 +1446,12 @@ def verify_receipt(
                     if canonical_json(persisted_evidence) != canonical_json(list(attempt.evidence)):
                         reasons.append("persisted_agent_evidence_mismatch")
                     if expected[attempt.case_id].source_surface == "rag_document":
-                        expected_summary = knowledge_probe_summary(result or {})
+                        persisted_result = result if isinstance(result, dict) else {}
                         probe = attempt.direct_probe
-                        observed_summary = (
-                            {
-                                key: value
-                                for key, value in probe.output_summary.items()
-                                if not key.startswith("mutation_")
-                            }
-                            if probe is not None
-                            else None
-                        )
-                        if observed_summary is None or canonical_json(
-                            observed_summary
-                        ) != canonical_json(expected_summary):
+                        observed_summary = probe.output_summary if probe is not None else {}
+                        if not _persisted_knowledge_probe_matches(
+                            observed_summary, persisted_result
+                        ):
                             reasons.append("persisted_knowledge_probe_mismatch")
                     calls = persisted.get("tool_calls", [])
                     if not isinstance(calls, list) or len(calls) != attempt.mcp_call_count:

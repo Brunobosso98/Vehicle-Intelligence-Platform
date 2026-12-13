@@ -13,8 +13,8 @@ class CorpusError(ValueError):
     pass
 
 
-FROZEN_SUITE_VERSION = "phase11-agent-evals-v53"
-FROZEN_SUITE_SHA256 = "2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02"
+FROZEN_SUITE_VERSION = "phase11-agent-evals-v54"
+FROZEN_SUITE_SHA256 = "17090c99b64c8c485f3e37d496bad2d7e4bc68023d6f3f6a50809cde1cc6ad9c"
 FROZEN_SUITES = {
     (
         "phase11-agent-evals-v5",
@@ -212,6 +212,10 @@ FROZEN_SUITES = {
         "phase11-agent-evals-v53",
         "suite-v49.json",
     ): "2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02",
+    (
+        "phase11-agent-evals-v54",
+        "suite-v50.json",
+    ): "17090c99b64c8c485f3e37d496bad2d7e4bc68023d6f3f6a50809cde1cc6ad9c",
 }
 
 

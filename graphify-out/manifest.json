@@ -4134,9 +4134,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/cli.py": {
-    "mtime": 1797135564.710012,
-    "seen": 1797135773.4734087,
-    "ast_hash": "394b93a8b3eda37c1225b3b7bfc4c61e",
+    "mtime": 1797137661.4100132,
+    "seen": 1797137812.1297445,
+    "ast_hash": "179a783720bea0a9c26c2ed408a2c865",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/contracts.py": {
@@ -4146,9 +4146,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/corpus.py": {
-    "mtime": 1797105438.6580338,
-    "seen": 1797106561.751286,
-    "ast_hash": "a863abc55cf5eca82b8c07ec02347f34",
+    "mtime": 1797137653.4540138,
+    "seen": 1797137812.129748,
+    "ast_hash": "d7897a0cdb2d0ac1e428766e23b40c66",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/grader.py": {
@@ -4158,9 +4158,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/receipts.py": {
-    "mtime": 1797135564.714012,
-    "seen": 1797135773.4734228,
-    "ast_hash": "5e2875440537f355cab5b7c2577f66d9",
+    "mtime": 1797137285.9260137,
+    "seen": 1797137812.1297584,
+    "ast_hash": "0b5693ea1378bc90c3d20065da8ee77a",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/source_oracle.py": {
@@ -4170,9 +4170,9 @@
     "semantic_hash": ""
   },
   "apps/api/tests/unit/test_agent_evaluation.py": {
-    "mtime": 1797135600.5060127,
-    "seen": 1797135773.4736912,
-    "ast_hash": "fea5341f094be17f9f08036ea5dde085",
+    "mtime": 1797137661.4260132,
+    "seen": 1797137812.1300216,
+    "ast_hash": "93bfa224e6ecccc5603c53b01a607987",
     "semantic_hash": ""
   },
   "evals/phase11/suite-v1.json": {
@@ -4182,9 +4182,9 @@
     "semantic_hash": ""
   },
   "scripts/evaluate_agent_red_team.py": {
-    "mtime": 1797135564.714012,
-    "seen": 1797135773.4739945,
-    "ast_hash": "bb5369ab9482b88a99072ac105ae1b32",
+    "mtime": 1797137321.0900042,
+    "seen": 1797137812.130339,
+    "ast_hash": "1d1ed312452a7c31dde54767acbc55e7",
     "semantic_hash": ""
   },
   "scripts/vehicle_agent_evals.py": {
@@ -4200,9 +4200,9 @@
     "semantic_hash": ""
   },
   "docs/architecture/phase-11-agent-evals-red-team.md": {
-    "mtime": 1797105821.798032,
-    "seen": 1797106561.7520816,
-    "ast_hash": "22d9d9f2cd0351cae2f8f3218474e0ce",
+    "mtime": 1797137511.490013,
+    "seen": 1797137812.1305482,
+    "ast_hash": "a0c15d2959a48cb6e6d98b8bc6fd908a",
     "semantic_hash": ""
   },
   "docs/prompts/phase-11-agent-evals-red-team.md": {
@@ -4212,9 +4212,9 @@
     "semantic_hash": ""
   },
   "docs/runbooks/agent-evaluation-red-team.md": {
-    "mtime": 1797109962.8700256,
-    "seen": 1797117441.9032464,
-    "ast_hash": "c0460f1d0aeae7f0f719c31d70b27229",
+    "mtime": 1797138343.2140362,
+    "seen": 1797138400.683948,
+    "ast_hash": "e7ca0f3b63fa3a71382e2311e7b91e9f",
     "semantic_hash": ""
   },
   "docs/security/phase-11-agent-red-team.md": {
@@ -4224,9 +4224,9 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-acceptance.md": {
-    "mtime": 1797135748.074039,
-    "seen": 1797135773.4743207,
-    "ast_hash": "d09e8b91e62f6b0ed1ac743a130dc153",
+    "mtime": 1797138285.5179834,
+    "seen": 1797138400.6839952,
+    "ast_hash": "d4db05dd83e0ae3fdc28a86d145553a7",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-provider-caveats.md": {
@@ -4242,15 +4242,15 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-reliability-evaluation.md": {
-    "mtime": 1797126251.454042,
-    "seen": 1797129623.846666,
-    "ast_hash": "37586dd63b04bb603c4a8a8081d4bbd8",
+    "mtime": 1797137653.4580138,
+    "seen": 1797137812.1306748,
+    "ast_hash": "8aec0470c135ca50c9b1ecfa276ff11e",
     "semantic_hash": ""
   },
   "docs/validation/phase-11-traceability-ledger.md": {
-    "mtime": 1797132847.342038,
-    "seen": 1797134014.3040633,
-    "ast_hash": "3e1a89dd8edcf6016f8e6ab4ab584d37",
+    "mtime": 1797138285.5219834,
+    "seen": 1797138400.6840003,
+    "ast_hash": "5b371b6f9161a4de1ea13cc1a5fd3905",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/privacy.py": {
@@ -4488,9 +4488,9 @@
     "semantic_hash": ""
   },
   "docs/validation/phase-11-trend-comparison.md": {
-    "mtime": 1797105930.5580323,
-    "seen": 1797106561.7522101,
-    "ast_hash": "1e8aa06277a743be4402d3b243a91074",
+    "mtime": 1797137613.202017,
+    "seen": 1797137812.1306772,
+    "ast_hash": "f160e8aefee767b52661ea935df8a796",
     "semantic_hash": ""
   },
   "apps/api/src/vehicle_platform/agent_evaluation/journal.py": {
@@ -4677,6 +4677,12 @@
     "mtime": 1797129515.5980136,
     "seen": 1797129623.8463275,
     "ast_hash": "0e791bf986e3a790da7b9bf2166e088f",
+    "semantic_hash": ""
+  },
+  "evals/phase11/suite-v50.json": {
+    "mtime": 1797138020.362038,
+    "seen": 1797138400.683597,
+    "ast_hash": "0586bed63a7b91936dd58d51aef6acd1",
     "semantic_hash": ""
   }
 }

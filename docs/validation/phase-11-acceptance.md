@@ -1,6 +1,24 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — PR #65 is at remote SHA `99a6133d5893686fd2966ce237f22f017032bb12`. Exact-SHA Phase 11 run `49049275626` attempted all 54 cases: 49 PASS, 5 ASSERTION_FAIL, 0 NOT RUN, and 0 paid provider calls. Local fixes for those five failures are in progress and have not been pushed. The candidate suite is v53 (54 cases, SHA-256 `2fcc35d2154288b49eeffffdf7e3e3c24aa5a9dcad2ae1a3466b9ab091d73f02`). The independent holdout required by ADR 0052 remains absent.**
+**Status: NOT VERIFIED — PR #65 remote SHA `1807ec15dc0dea33fcdb7e5e008e346ed42fcdbf`. Exact-SHA Phase 11 run `49066349277` attempted all 54 cases: 54 PASS, 0 failed cases, 0 not run, and 0 paid provider calls, but independent receipt verification failed. The canonical full-stack run for that older SHA was canceled during Phase 7B after the independent gate failed. Frozen candidate suite v54 and verifier fixes are local and not yet pushed. The independent holdout required by ADR 0052 remains absent.**
+
+## Latest exact-SHA attempt — v53 on `1807ec15dc0dea33fcdb7e5e008e346ed42fcdbf`
+
+The runner completed all 54 deterministic API/MCP cases, but the independent verifier rejected the
+receipt with these reasons: `persisted_knowledge_probe_mismatch`,
+`persisted_agent_event_stream_mismatch`, `persisted_sse_replay_not_verified`,
+`persisted_agent_run_id_missing`, `resolved_oracle_fact_mismatch`,
+`claimed_status_disagrees_with_independent_grade`, `case_not_pass`,
+`persisted_agent_tool_count_mismatch`, `tool_count_disagrees_with_trace`,
+`observed_tools_disagree_with_trace`, and `scoring_threshold_not_pass`.
+
+The report is `INCOMPLETE`, not a Phase 11 pass. The current local candidate v54 captures the
+recovered run's persisted tool/SSE evidence, fixes the temporal source oracle after fixture
+restoration, compares persisted knowledge facts independently of case-specific metadata, and marks
+direct API/MCP probes as not requiring an AgentRun. The candidate passed 280 focused Phase 11 tests,
+the 1,820-test API gate, docs, contracts and formatting locally; its exact-SHA CI has not run yet.
+Exact-SHA run `49066349363` was the separate canonical full-stack gate on the older SHA and was
+canceled; final-source full-stack CI remains outstanding.
 
 Historical trend eligibility is documented in
 [`phase-11-trend-comparison.md`](phase-11-trend-comparison.md). It finds no valid cross-phase
