@@ -7774,6 +7774,16 @@ def test_cli_list_inspect_plan_report_compare_and_verify(tmp_path, monkeypatch, 
     assert benchmark["stage_latency_ms"]["rag_tool_work"]["p95"] == 7
     assert benchmark["provider_usage_by_stage"]["run"]["input_tokens"] == 10
     assert benchmark["resource_measurement"]["child_process_count"] == 2
+
+    large_attempt = current["attempts"][0] | {"answer_text": "x" * 12_000}
+    large_receipt = current | {"attempts": [large_attempt] * 180}
+    large_path = tmp_path / "large-integration-receipt.json"
+    large_path.write_text(json.dumps(large_receipt))
+    assert large_path.stat().st_size > 2_000_000
+    for command in ("report", "benchmark", "observability"):
+        assert cli.main([command, "--receipt", str(large_path)]) == 0
+        capsys.readouterr()
+
     assert cli.main(["observability", "--receipt", str(left)]) == 0
     metrics = capsys.readouterr().out
     assert "vehicle_agent_eval_receipt_verified 0" in metrics

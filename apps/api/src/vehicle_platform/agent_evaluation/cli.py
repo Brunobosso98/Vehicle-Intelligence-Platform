@@ -41,6 +41,7 @@ from vehicle_platform.agent_evaluation.thresholds import load_threshold_policy, 
 ROOT = Path(__file__).resolve().parents[5]
 DEFAULT_SUITE = ROOT / "evals/phase11/suite-v51.json"
 GIT = shutil.which("git")
+_MAX_INTEGRATION_RECEIPT_BYTES = 16_000_000
 
 
 def _json(path: Path, *, max_bytes: int = 2_000_000) -> dict[str, Any]:
@@ -87,7 +88,9 @@ def _receipt_argument(
     if path is None:
         parser.error(f"{args.command} requires --receipt or a saved Phase 11 receipt")
     try:
-        raw = _json(path)
+        # A complete Phase 11 receipt includes bounded evidence for every case
+        # and may exceed the smaller cap used for arbitrary comparison files.
+        raw = _json(path, max_bytes=_MAX_INTEGRATION_RECEIPT_BYTES)
         receipt = EvalReceipt.model_validate(raw)
     except Exception as exc:
         parser.error(f"invalid receipt: {exc}")
@@ -968,7 +971,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("verify requires --receipt")
     # Integration receipts include bounded per-case evidence and can exceed the
     # smaller limit used for operator-supplied report and comparison inputs.
-    raw = _json(args.receipt, max_bytes=16_000_000)
+    raw = _json(args.receipt, max_bytes=_MAX_INTEGRATION_RECEIPT_BYTES)
     database_url = os.environ.get("TEST_DATABASE_URL")
     if os.environ.get("ENVIRONMENT") not in {"test", "development"}:
         parser.error("verify requires ENVIRONMENT=test or development")

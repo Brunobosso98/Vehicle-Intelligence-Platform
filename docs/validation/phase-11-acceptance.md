@@ -1227,3 +1227,16 @@ the UUID is not added to public API evidence. Local `make check-api` passes with
 95.34% line coverage and 90.05% branch coverage, Ruff, formatting and strict typing. Exact-SHA CI
 for this repair is pending. The ADR 0052 independent holdout remains absent, so Phase 11 remains
 **NOT VERIFIED**.
+
+## Exact-SHA benchmark receipt-size correction — 2026-12-14
+
+On SHA `ea8fc448770170edaf7b179d91b2dbd38d7d54d6`, full validation attempt 2 (`49075227599`)
+passed every Phase 0–10 gate and all 54 Phase 11 cases with zero paid provider calls. The Phase 11
+step still failed when `benchmark-agent-evals` loaded the complete integration receipt: its
+`_receipt_argument` path used the 2 MB operator-input limit and returned `receipt_too_large`. Receipt
+verification already accepted the same bounded integration receipt with its 16 MB limit. The
+candidate now applies the 16 MB limit to typed Phase 11 receipt consumers (`report`, `benchmark`,
+and `observability`), while untyped `compare` inputs retain the 2 MB cap. A regression builds a
+valid receipt larger than 2 MB and exercises all three consumers. The focused CLI test, Ruff,
+formatting and strict typing pass locally. This correction has not yet run in exact-SHA CI. ADR
+0052's independently selected holdout is still absent, so Phase 11 remains **NOT VERIFIED**.
