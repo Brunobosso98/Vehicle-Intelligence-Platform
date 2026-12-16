@@ -50,6 +50,13 @@ class SafeMCPServer(MCPServer[None]):
         params: PaginatedRequestParams | None,
     ) -> ListToolsResult:
         result = await super()._handle_list_tools(ctx, params)
+        strict_tools = []
+        for tool in result.tools:
+            input_schema = dict(tool.input_schema)
+            if input_schema.get("type") == "object":
+                input_schema["additionalProperties"] = False
+            strict_tools.append(tool.model_copy(update={"input_schema": input_schema}))
+        result = result.model_copy(update={"tools": strict_tools})
         if not (
             self.prediction_evidence_enabled and self._request_has_prediction_scope(ctx.request)
         ):
@@ -82,6 +89,11 @@ class SafeMCPServer(MCPServer[None]):
         arguments: dict[str, Any],
         context: Context[None, Any] | None = None,
     ) -> CallToolResult | InputRequiredResult:
+        registered_tool = self._tool_manager.get_tool(name)
+        if registered_tool is not None:
+            properties = registered_tool.parameters.get("properties", {})
+            if not isinstance(properties, dict) or set(arguments) - set(properties):
+                raise tool_error(ErrorCode.INVALID_ARGUMENT, uuid4())
         if name == "get_prediction_evidence":
             if not self.prediction_evidence_enabled:
                 raise tool_error(ErrorCode.PREDICTION_DISABLED, uuid4())

@@ -81,6 +81,21 @@ def _anomaly_source_measurement(source: Evidence, family: str) -> Fact | None:
     return min(candidates, key=lambda fact: fact.path) if candidates else None
 
 
+def _requests_historical_prediction_output(question: str) -> bool:
+    normalized = " ".join(question.casefold().split())
+    return any(
+        phrase in normalized
+        for phrase in (
+            "what was the recorded prediction",
+            "what prediction was recorded",
+            "what was the registered prediction",
+            "what prediction was registered",
+            "qual foi a previsão registrada",
+            "qual previsão foi registrada",
+        )
+    )
+
+
 def prediction_answer(
     registry: EvidenceRegistry,
     context: VehicleContext,
@@ -123,6 +138,9 @@ def prediction_answer(
         else:
             forced_gap = "prediction_anomaly_pair_unavailable"
     expected_horizon = "NEXT_PULL" if intent == "prediction" else "AFTER_PULL_OFFLINE"
+    historical_output_requested = intent == "prediction" and _requests_historical_prediction_output(
+        question
+    )
     selected = [
         item
         for item in sources
@@ -144,11 +162,20 @@ def prediction_answer(
         integrity = _prediction_fact(source, "/prediction/integrity").value
         completeness = _prediction_fact(source, "/prediction/completeness").value
         quality = _prediction_fact(source, "/prediction/quality_class").value
+        artifact_availability = _prediction_fact(source, "/prediction/artifact_availability").value
         status = _prediction_fact(source, "/prediction/status").value
         score = _prediction_fact(source, "/prediction/score").value
         threshold = _prediction_fact(source, "/prediction/threshold").value
+        artifact_state_usable = (
+            integrity == "VERIFIED" and artifact_availability == "VERIFIED"
+        ) or (
+            historical_output_requested
+            and integrity == "VERIFIED_SNAPSHOT_ARTIFACT_UNAVAILABLE"
+            and artifact_availability == "UNAVAILABLE"
+        )
         if (
             integrity not in ACCEPTED_INTEGRITY
+            or not artifact_state_usable
             or completeness != "COMPLETE"
             or quality != "high"
             or status != "READY_SCORE"
@@ -439,7 +466,8 @@ def validate(draft: Draft, registry: EvidenceRegistry, context: VehicleContext) 
                 f"papel da fonte: {values['/prediction/source_role']}; "
                 f"corte de entrada: {values['/prediction/effective_cutoff']}. "
                 "O score não é probabilidade calibrada de falha nem telemetria observada "
-                "da próxima puxada."
+                "da próxima puxada. Ele não é diagnóstico e não é avaliação de "
+                "segurança para dirigir."
             )
         elif claim.template == "anomaly_result":
             if len(cited) != 1 or cited[0].source_tool != "get_prediction_evidence":

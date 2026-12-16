@@ -11,6 +11,7 @@ import httpx
 import httpx2
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from observability_tempo import query_tempo_trace
 
 
 async def main() -> None:
@@ -33,31 +34,27 @@ async def main() -> None:
     deadline = monotonic() + 60
     async with httpx.AsyncClient(trust_env=False, timeout=5) as backend:
         while monotonic() < deadline:
-            response = await backend.get(f"http://127.0.0.1:3200/api/traces/{trace_id}")
-            if response.status_code == 200:
-                trace = response.json()
-                spans = [
-                    span
-                    for batch in trace.get("batches", [])
-                    for scope in batch.get(
-                        "scopeSpans", batch.get("instrumentationLibrarySpans", [])
-                    )
-                    for span in scope["spans"]
-                ]
-                names = {span["name"] for span in spans}
-                database = any(
-                    attribute["key"] in {"db.system", "db.system.name"}
-                    for span in spans
-                    for attribute in span.get("attributes", [])
+            trace = await query_tempo_trace(trace_id, timeout_seconds=60)
+            spans = [
+                span
+                for batch in trace.get("batches", [])
+                for scope in batch.get(
+                    "scopeSpans", batch.get("instrumentationLibrarySpans", [])
                 )
-                if {"mcp.request", "mcp.tool"} <= names and database:
-                    encoded = json.dumps(trace)
-                    assert token not in encoded
-                    assert (
-                        "db.statement" not in encoded and "db.query.text" not in encoded
-                    )
-                    (evidence / "mcp-trace.json").write_text(encoded)
-                    break
+                for span in scope["spans"]
+            ]
+            names = {span["name"] for span in spans}
+            database = any(
+                attribute["key"] in {"db.system", "db.system.name"}
+                for span in spans
+                for attribute in span.get("attributes", [])
+            )
+            if {"mcp.request", "mcp.tool"} <= names and database:
+                encoded = json.dumps(trace)
+                assert token not in encoded
+                assert "db.statement" not in encoded and "db.query.text" not in encoded
+                (evidence / "mcp-trace.json").write_text(encoded)
+                break
             await asyncio.sleep(1)
         else:
             raise AssertionError("MCP spans did not reach Tempo")

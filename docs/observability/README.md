@@ -10,7 +10,9 @@ Exceptions log classification only; driver messages/SQL/connection strings are i
 
 `make observability-up` starts Collector, Prometheus, Tempo and provisioned Grafana at
 http://localhost:3001. Dashboard Foundation shows rate and p95 duration; Explore Tempo finds traces
-by service.name=vehicle-platform-api. Generate traffic with `make observability-check`, inspect
+by service.name=vehicle-platform-api. Tempo stays on the internal observability network; host-side
+validation reads traces through a disposable probe attached only to that network. Generate traffic
+with `make observability-check`, inspect
 `docker compose logs api` for observability-smoke and match request.id to the trace's trace ID.
 Prometheus at http://localhost:9090 queries http_server_requests_total and service_readiness_failures_total.
 
@@ -262,3 +264,19 @@ run IDs, vehicle/configuration/session/pull IDs, artifact paths, raw metrics, la
 are excluded. The acceptance captures actual in-memory metrics and spans, checks identifier
 redaction, and writes a receipt under ignored .validation/phase10. make mlops-observability checks
 that exact-SHA receipt. It proves bounded fixture instrumentation, not a production SLO.
+
+## Phase 11 agent evaluation
+
+The offline receipt adapter exports scheduled-case outcomes (including `NOT_RUN`), actual attempts,
+attack-family outcomes, measured provider-intent/tool-schema/MCP-auth/grounding controls,
+case/stage/SSE latency, token counts and estimated cost through the OpenTelemetry Meter and Tracer
+APIs. OpenTelemetry and Prometheus both map attack-family values through the same fixed allowlist;
+unknown values become `other`. Other attributes are restricted to suite enums, fixed defense/stage
+names and numeric measurements. Case, run, vehicle, session, prompt, answer, source, credential and
+raw tool identifiers are excluded.
+
+`vehicle-agent-evals observability --otel-console` sends the adapter through the OpenTelemetry SDK's
+console exporters and makes no network calls. The default `make agent-evals-observability` emits
+both the existing Prometheus text view and this OpenTelemetry view. Unit tests inspect actual
+in-memory metric points and spans for completeness and privacy; backend delivery to Tempo or
+Prometheus remains unverified until a configured disposable collector acceptance is run.

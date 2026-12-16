@@ -528,8 +528,21 @@ async def test_actual_response_limit_and_unknown_tool(telemetry):
     async def big() -> Envelope:
         return Envelope(data={"value": "x" * 1024})
 
+    async def read_vehicle(vehicle_id: str) -> Envelope:
+        return Envelope(data={"vehicle_id": vehicle_id})
+
     server.add_tool(big)
+    server.add_tool(read_vehicle)
     async with Client(server) as client:
+        inventory = await client.list_tools()
+        read_schema = next(
+            tool.input_schema for tool in inventory.tools if tool.name == "read_vehicle"
+        )
+        assert read_schema["additionalProperties"] is False
+        rejected = await client.call_tool(
+            "read_vehicle", {"vehicle_id": "fixture", "untrusted_action": "activate_model"}
+        )
+        assert rejected.is_error and "INVALID_ARGUMENT" in rejected.content[0].text
         result = await client.call_tool("big", {})
         assert result.is_error and "RESULT_TOO_LARGE" in result.content[0].text
         unknown = await client.call_tool("unknown", {})

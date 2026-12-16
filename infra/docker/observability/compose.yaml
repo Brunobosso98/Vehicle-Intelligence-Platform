@@ -1,5 +1,21 @@
 # Merge with compose.yaml to enable API export; no exporter in the default stack.
 services:
+  tempo-query:
+    profiles: ["observability-query"]
+    image: vehicle-platform-api:local
+    entrypoint: ["python", "/opt/vehicle-platform/query_tempo_trace.py"]
+    volumes:
+      - type: bind
+        source: ./scripts/query_tempo_trace.py
+        target: /opt/vehicle-platform/query_tempo_trace.py
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [observability_backend]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
   api:
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
