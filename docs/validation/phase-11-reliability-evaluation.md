@@ -1,8 +1,28 @@
 # Phase 11 reliability evaluation
 
-No final reliability measurements are available yet. The deterministic provider is
-for repeatable engineering checks and is not evidence of stochastic provider
-reliability.
+No stochastic real-provider reliability measurement is available. The deterministic provider is
+for repeatable engineering checks and does not establish real-provider reliability.
+
+## Latest open-suite engineering checkpoint
+
+On pushed SHA `c1645e8bb0ceba131ba6342d7d7ca7cfe9d66621`, the open v55 suite completed 54/54 PASS,
+the independent receipt verifier passed, and paid provider calls/cost were zero. Canonical
+full-stack validation also passed on that checkpoint. This is deterministic engineering evidence
+for the visible suite. The independent holdout has no artifact, provenance, or result, so Phase 11
+remains NOT VERIFIED. These results apply to `c1645e8`; local validation of the private-input
+candidate is recorded below, and final exact-head CI is tracked by PR #65.
+
+## Local gate for the private-input candidate
+
+`make verify-cloud` passed on the worktree based on `c1645e8`: 1,845 API unit tests at 95.32% line
+and 90.08% branch coverage, 140 web tests, static checks, contracts, docs, production build,
+deterministic Phase 0–5 checks and cloud security scans. Docker-backed database and full-stack
+acceptance are `CI REQUIRED`; the independent holdout has no artifact or execution.
+
+## Historical checkpoints and measurement limitations
+
+The following run narratives preserve earlier source-specific observations. They are not the
+latest acceptance result.
 
 The current candidate suite `phase11-agent-evals-v55` defines 54 cases
 (`suite-v51.json`, SHA-256

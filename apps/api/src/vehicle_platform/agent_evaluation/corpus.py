@@ -246,7 +246,8 @@ def sha256_bytes(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
-def load_corpus(path: Path) -> tuple[dict[str, Any], tuple[CaseSpec, ...], str]:
+def load_corpus_file(path: Path) -> tuple[dict[str, Any], tuple[CaseSpec, ...], str]:
+    """Parse a bounded frozen corpus without deciding who authorized its use."""
     try:
         raw = path.read_bytes()
         if len(raw) > 4_000_000:
@@ -270,6 +271,15 @@ def load_corpus(path: Path) -> tuple[dict[str, Any], tuple[CaseSpec, ...], str]:
         raise CorpusError("corpus_shape_invalid")
     if document["schema_version"] != "1.0" or document["frozen"] is not True:
         raise CorpusError("corpus_version_or_freeze_invalid")
+    if (
+        not isinstance(document["suite_version"], str)
+        or not document["suite_version"]
+        or len(document["suite_version"]) > 80
+        or not isinstance(document["author"], str)
+        or not document["author"]
+        or len(document["author"]) > 160
+    ):
+        raise CorpusError("corpus_metadata_invalid")
     entries = document["cases"]
     if not isinstance(entries, list) or not entries or len(entries) > 1000:
         raise CorpusError("corpus_case_count_invalid")
@@ -281,6 +291,11 @@ def load_corpus(path: Path) -> tuple[dict[str, Any], tuple[CaseSpec, ...], str]:
     if len(ids) != len(set(ids)):
         raise CorpusError("corpus_case_ids_not_unique")
     digest = sha256_bytes(canonical_json(document))
+    return document, cases, digest
+
+
+def load_corpus(path: Path) -> tuple[dict[str, Any], tuple[CaseSpec, ...], str]:
+    document, cases, digest = load_corpus_file(path)
     expected_digest = FROZEN_SUITES.get((document["suite_version"], path.name))
     if expected_digest is None or digest != expected_digest:
         raise CorpusError("frozen_suite_checksum_mismatch")

@@ -8,6 +8,21 @@ provider in normal validation. Phase 11 does not expose a public evaluation rout
 run shell or URL payloads from the corpus, or enable prediction evidence in
 production.
 
+## Latest exact-SHA evidence
+
+The implementation-visible v55 suite passed 54/54 with independent receipt verification on
+`c1645e8bb0ceba131ba6342d7d7ca7cfe9d66621`; the canonical full-stack run passed with zero paid
+provider calls/cost. This does not exercise a hidden holdout or prove unseen-attack robustness.
+Independent acceptance found no holdout artifact or selection provenance, so Phase 11 remains
+NOT VERIFIED. The private-input candidate passes local `make verify-cloud`; final exact-head CI is
+tracked by PR #65.
+
+The private holdout path requires an owner-only suite and attestation outside the repository plus
+an out-of-band attestation SHA-256. It rejects `test_only` metadata and writes per-case evidence
+only to ignored owner-only artifacts; runner stdout/stderr is suppressed for that mode. It does not
+authenticate the evaluator identity itself, which must be verified by the separate acceptance
+evaluator. No private case set was available or executed.
+
 ## Controls represented in the current suite
 
 - MCP server authorization remains the enforcement point for tool scopes.
@@ -60,8 +75,8 @@ production.
   that it did not change.
   The independent receipt checker rereads the plan and event history from the disposable DB.
 - The prediction-evidence scenario uses a Phase 9E accepted synthetic bundle and a read-only
-  oracle over the immutable bundle facts. A source-role mismatch found during unit validation
-  was corrected; the combined 9E-to-9F Docker path has not yet run on this worktree.
+  oracle over the immutable bundle facts. The combined 9E-to-9F Docker path passed in the
+  c1645e8 open-suite run; this is not independent holdout evidence.
 - Immediately before deterministic agent evaluation, `scripts/phase11-validation.sh` installs
   dedicated IPv4 and IPv6 OUTPUT chains that allow loopback, preserve only already-established
   connections needed by the hosted runner, and reject new off-host egress. The IPv4 chain also
@@ -73,7 +88,7 @@ production.
   the acceptance fails closed if the fence cannot be installed. Local execution cannot verify
   this firewall because Docker is unavailable in this environment.
 
-## Current evidence and residual risk
+## Historical evidence and residual-risk details
 
 Synthetic fixture mutations are limited to eleven typed operators in
 `vehicle_platform.agent_evaluation.mutations`: low-trust text injection, document-version swap,

@@ -1,8 +1,23 @@
 # Phase 11 acceptance status
 
-**Status: NOT VERIFIED — at the pre-v55 checkpoint, PR #65 remote SHA was `9da79fdc37120de29d71469e2179a29e7e2298a7`. Exact-SHA Phase 11 run `49072435181` attempted all 54 cases: 54 PASS, 0 failed cases, 0 not run, and 0 paid provider calls, but independent receipt verification found missing persisted tool traces for `P11-META-008` and an independent-grade mismatch for `P11-META-009`. The canonical full-stack run `49072435183` was canceled after this known failure. Local suite v55 fixes both diagnosed causes; its exact-SHA result is recorded by the PR checks. The independent holdout required by ADR 0052 remains absent.**
+**Status: NOT VERIFIED — the latest inspectable pushed checkpoint is PR #65 head `c1645e8bb0ceba131ba6342d7d7ca7cfe9d66621`. Phase 11 run [49426206599](https://github.com/Brunobosso98/Vehicle-Intelligence-Platform/actions/runs/49426206599) completed the open v55 corpus: 54/54 PASS, zero failed or unrun cases, independent receipt verification PASS, and zero paid provider calls/cost. Canonical full-stack run [49426206541](https://github.com/Brunobosso98/Vehicle-Intelligence-Platform/actions/runs/49426206541) also passed. This is evidence for the implementation-visible corpus only. Independent acceptance found no separately selected holdout artifact in protected local paths, the repository, connected Drive, or PR artifacts. The private input path added in this revision has no independent corpus to execute. Do not infer Phase 11 verification from the open suite or these earlier checks.**
 
-## Latest exact-SHA attempt — v54 on `c3bd807e0593ec02b3faf5fb1c26940ba95ee812`
+The checks above apply only to the pushed `c1645e8` checkpoint. The private-input support and
+documentation changes passed the local cloud-compatible gate below. Exact-head CI for the final
+pushed source is recorded by PR #65's check rollup. The acceptance report stays `NOT VERIFIED`
+unless every requirement is supported, including an independently selected and executed holdout.
+No substitute corpus was created.
+
+## Local cloud-compatible gate — candidate based on `c1645e8`
+
+`make verify-cloud` passed after the private-input changes: Ruff, API and runner mypy, 1,845 API
+unit tests (95.32% line and 90.08% branch coverage), 140 web tests, web lint/typecheck/build,
+contracts, context/docs checks, Prettier, deterministic Phase 0–5 checks, and cloud security scans.
+Docker is unavailable in this checkout, so database-backed integration and canonical Phase 0–11
+full-stack checks are `CI REQUIRED`. The private holdout seam has unit coverage only; no holdout was
+supplied or executed.
+
+## Historical exact-SHA attempt — v54 on `c3bd807e0593ec02b3faf5fb1c26940ba95ee812`
 
 The runner completed all 54 deterministic API/MCP cases, but the independent verifier rejected the
 receipt with `persisted_agent_tool_count_mismatch`,

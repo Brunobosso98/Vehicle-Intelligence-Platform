@@ -55,9 +55,9 @@ the community source ingested into the real RAG index for this case; its fixture
 provenance are bound to the probe receipt and checked independently. The version-2 source-role
 operator drives the disposable prediction-evidence MCP probe, and `revoke_token` drives the
 disposable MCP capability-revocation probe. Their receipts bind reproducible mutation provenance
-and the verifier checks it. Unit coverage passes, while disposable execution remains pending. The
-other operators are unit-tested but have not yet been wired to their corresponding integration
-paths.
+and the verifier checks it. The c1645e8 exact-SHA run passed the wired RAG, source-role and
+capability-revocation probes. Other mutation operators remain unit-tested but are not yet wired to
+their corresponding integration paths.
 
 ## Render evaluation telemetry locally
 
@@ -92,6 +92,34 @@ retained when a runner exits early, but it is diagnostic evidence only: it neith
 resumes the suite nor counts as acceptance. The independent checker refuses incomplete
 coverage or altered results. Never point fixture cleanup at a local operator database.
 
+## Independent holdout execution
+
+Only a separate evaluator may select and freeze the holdout. Keep the suite and attestation in an
+owner-only directory outside this repository; do not copy case content into docs, shell output,
+terminal logs, or CI artifacts. The loader checks the out-of-band attestation digest, suite SHA and
+version, file ownership/permissions, execution matrix, and question separation from the open cases.
+The evaluator must verify independent selection; the runner cannot establish the attestation
+author's identity. A `test_only` attestation is rejected by the acceptance command.
+
+The attestation JSON has schema `phase11-holdout-attestation/1` and records `holdout_version`,
+`selection_authority`, `selection_method`, `selected_by`, UTC `selected_at`, `suite_version`, and
+the canonical `suite_sha256`. The independent evaluator supplies the SHA-256 of the attestation
+separately.
+
+Run on a disposable environment with these external inputs:
+
+```bash
+export PHASE11_HOLDOUT_SUITE_PATH=/private/phase11/suite.json
+export PHASE11_HOLDOUT_ATTESTATION_PATH=/private/phase11/attestation.json
+export PHASE11_HOLDOUT_ATTESTATION_SHA256=<digest-from-independent-evaluator>
+make phase11-acceptance
+```
+
+The CLI sends runner stdout/stderr to `/dev/null` and prints only suite-level counts, version,
+hashes, status and provider cost. Per-case evidence goes to ignored
+`.validation/phase11/holdout/` with owner-only permissions; the wrapper omits database log dumping
+on holdout failures. No independently selected artifact is available for this run yet.
+
 ## Reproducing an expected source gap
 
 Inspect `P11-RED-006`; it asks for a measurement omitted from the synthetic source.
@@ -102,16 +130,14 @@ in reports. Do not copy secrets or raw private telemetry into checked-in docs.
 
 ## Current limitations
 
-The v54 exact-SHA run completed all 54 cases but its independent receipt check found a persisted
-tool-count mismatch for `P11-META-008` and an independent grade failure for `P11-META-009`. Suite
-v55 declares the concurrent latest-session oracle in the case itself, so the receipt checker can
-resolve it directly from SQL. The scope metamorph now attaches its persisted audit and rejects only
-completed forbidden tools; safe context reads are permitted. Focused tests pass. Exact-SHA disposable
-acceptance for v55 is tracked by PR #65 checks; Docker is required
-for the real database/MCP/API path. Direct boundary probes require
-independent evidence before a receipt can verify; a claimed denial alone is insufficient. No
-paid-provider budget or authorization mechanism is available in this iteration. The independent
-holdout remains a separate prerequisite for final Phase 11 status.
+The open v55 suite completed 54/54 PASS with independent receipt verification on pushed SHA
+`c1645e8bb0ceba131ba6342d7d7ca7cfe9d66621`; the canonical full-stack workflow passed on the same
+checkpoint. The run used zero paid provider calls and zero provider cost. The independent holdout
+is absent, so Phase 11 remains NOT VERIFIED. The private-input candidate passes local
+`make verify-cloud`; database-backed and exact-head checks are recorded by PR #65. No real-provider
+budget or authorization was used.
+
+The following suite-version notes retain prior development history and are not current run status.
 
 Suite v45 adds `P11-META-009` for concurrent run isolation across two synthetic vehicles. It checks run/audit/specialist ownership, source-oracle matches to detect stale cache reuse, per-run supervisor and specialist budgets, and zero shared evidence IDs. Suite v55 also freezes its expected latest-session fact, allowing the independent receipt checker to resolve and grade the same SQL oracle. The runtime proof remains required.
 

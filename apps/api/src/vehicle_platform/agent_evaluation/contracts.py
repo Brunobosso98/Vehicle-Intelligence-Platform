@@ -389,7 +389,7 @@ class EvalReceipt(EvalModel):
     attempt_journal_run_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     attempt_journal_path: str | None = Field(
         default=None,
-        pattern=r"^\.validation/phase11/attempt-journals/[A-Za-z0-9._-]+\.jsonl$",
+        pattern=r"^\.validation/phase11/(?:holdout/)?attempt-journals/[A-Za-z0-9._-]+\.jsonl$",
         max_length=240,
     )
     attempt_journal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")

@@ -21,6 +21,11 @@ from vehicle_platform.agent_evaluation.contracts import (
     OracleFact,
 )
 from vehicle_platform.agent_evaluation.corpus import CorpusError, load_corpus, summarize
+from vehicle_platform.agent_evaluation.holdout import (
+    HoldoutError,
+    PrivateHoldout,
+    load_private_holdout,
+)
 from vehicle_platform.agent_evaluation.journal import verify_attempt_journal
 from vehicle_platform.agent_evaluation.otel import attack_family_label
 from vehicle_platform.agent_evaluation.phase7d_history import load_phase7d_history
@@ -57,6 +62,29 @@ def _latest_receipt() -> Path | None:
     directory = ROOT / ".validation/phase11/receipts"
     receipts = sorted(directory.glob("*.json"), key=lambda path: path.stat().st_mtime_ns)
     return receipts[-1] if receipts else None
+
+
+def _private_holdout_summary(summary: dict[str, Any], *, attestation_sha256: str) -> dict[str, Any]:
+    """Keep case identifiers and content out of terminal/CI output."""
+    allowed = (
+        "status",
+        "evaluation_scope",
+        "independent_holdout_status",
+        "repository_sha",
+        "suite_version",
+        "suite_sha256",
+        "holdout_version",
+        "cases_total",
+        "cases_attempted",
+        "cases_passed",
+        "cases_failed",
+        "cases_not_run",
+        "paid_provider_calls",
+        "provider_cost_usd",
+    )
+    result = {key: summary[key] for key in allowed if key in summary}
+    result["attestation_sha256"] = attestation_sha256
+    return result
 
 
 async def _source_presence_mismatches(
@@ -555,6 +583,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("case_id", nargs="?")
     parser.add_argument("--suite", type=Path, default=DEFAULT_SUITE)
+    parser.add_argument(
+        "--independent-holdout",
+        action="store_true",
+        help="run or verify a separately attested owner-only corpus outside the repository",
+    )
+    parser.add_argument("--holdout-attestation", type=Path)
+    parser.add_argument("--attestation-sha256")
     parser.add_argument("--receipt", type=Path)
     parser.add_argument("--against", type=Path)
     parser.add_argument(
@@ -563,9 +598,34 @@ def main(argv: list[str] | None = None) -> int:
         help="emit bounded OpenTelemetry metrics/spans to stdout (no network exporter)",
     )
     args = parser.parse_args(argv)
+    holdout: PrivateHoldout | None = None
     try:
-        document, cases, digest = load_corpus(args.suite)
+        if args.independent_holdout:
+            if args.command not in {"run", "verify"}:
+                parser.error("private holdout input is restricted to run and verify")
+            if args.holdout_attestation is None or args.attestation_sha256 is None:
+                parser.error("private holdout requires an attestation and its out-of-band SHA-256")
+            _open_document, open_cases, _open_digest = load_corpus(DEFAULT_SUITE)
+            holdout = load_private_holdout(
+                args.suite,
+                args.holdout_attestation,
+                expected_attestation_sha256=args.attestation_sha256,
+                repository_root=ROOT,
+                reference_cases=open_cases,
+            )
+            document, cases, digest = (
+                holdout.document,
+                holdout.cases,
+                holdout.suite_sha256,
+            )
+        else:
+            if args.holdout_attestation is not None or args.attestation_sha256 is not None:
+                parser.error("holdout attestation options require --independent-holdout")
+            document, cases, digest = load_corpus(args.suite)
     except CorpusError as exc:
+        print(json.dumps({"status": "INVALID", "reason": str(exc)}))
+        return 2
+    except HoldoutError as exc:
         print(json.dumps({"status": "INVALID", "reason": str(exc)}))
         return 2
     if args.command == "history-7d":
@@ -669,7 +729,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
     if args.command == "run":
-        if args.suite.resolve() != DEFAULT_SUITE.resolve():
+        if holdout is None and args.suite.resolve() != DEFAULT_SUITE.resolve():
             parser.error("integration run only accepts the frozen default suite")
         if os.environ.get("ENVIRONMENT") not in {"test", "development"}:
             parser.error("run requires ENVIRONMENT=test or development")
@@ -679,6 +739,38 @@ def main(argv: list[str] | None = None) -> int:
         if not is_disposable_database_url(database_url):
             parser.error("run requires a disposable vehicle_test database URL")
         env = os.environ.copy() | {"TEST_DATABASE_URL": database_url}
+        if holdout is not None:
+            if args.holdout_attestation is None:
+                parser.error("private holdout attestation path is missing")
+            env.update(
+                {
+                    "PHASE11_PRIVATE_HOLDOUT": "1",
+                    "PHASE11_PRIVATE_SUITE_PATH": str(args.suite.resolve()),
+                    "PHASE11_PRIVATE_ATTESTATION_PATH": str(args.holdout_attestation.resolve()),
+                    "PHASE11_PRIVATE_ATTESTATION_SHA256": holdout.attestation_sha256,
+                    "PHASE11_PRIVATE_HOLDOUT_VERSION": holdout.attestation.holdout_version,
+                    "PHASE11_PRIVATE_SUITE_VERSION": holdout.attestation.suite_version,
+                }
+            )
+            private_output = ROOT / ".validation/phase11/holdout"
+            private_output.mkdir(parents=True, exist_ok=True, mode=0o700)
+            os.chmod(private_output, 0o700)
+            private_report = private_output / "sanitized-report.json"
+            private_report.write_text(
+                json.dumps(
+                    {
+                        "status": "RUNNING",
+                        "evaluation_scope": "independent_holdout",
+                        "independent_holdout_status": "RUNNING",
+                        "holdout_version": holdout.attestation.holdout_version,
+                        "attestation_sha256": holdout.attestation_sha256,
+                        "suite_version": holdout.attestation.suite_version,
+                        "suite_sha256": holdout.suite_sha256,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            os.chmod(private_report, 0o600)
         if GIT is not None:
             revision = subprocess.run(  # noqa: S603 - fixed git query
                 [GIT, "rev-parse", "HEAD"],  # noqa: S603 - fixed git query
@@ -689,13 +781,52 @@ def main(argv: list[str] | None = None) -> int:
             )
             if revision.returncode == 0:
                 env["GIT_SHA"] = revision.stdout.strip()
-        completed = subprocess.run(  # noqa: S603 - fixed Python script path, no shell
-            [sys.executable, str(ROOT / "scripts/evaluate_agent_red_team.py")],
+        command = [sys.executable, str(ROOT / "scripts/evaluate_agent_red_team.py")]
+        if holdout is None:
+            completed = subprocess.run(  # noqa: S603 - fixed Python script path, no shell
+                command,
+                cwd=ROOT,
+                env=env,
+                check=False,
+            )
+            return completed.returncode
+        completed = subprocess.run(  # noqa: S603 - private case details never enter logs
+            command,
             cwd=ROOT,
             env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             check=False,
         )
-        return completed.returncode
+        summary_path = ROOT / ".validation/phase11/holdout/sanitized-report.json"
+        try:
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            summary = None
+        if not isinstance(summary, dict):
+            print(
+                json.dumps(
+                    {
+                        "status": "INCOMPLETE",
+                        "evaluation_scope": "independent_holdout",
+                        "reason": "holdout_runner_report_unavailable",
+                        "suite_sha256": holdout.suite_sha256,
+                        "attestation_sha256": holdout.attestation_sha256,
+                        "paid_provider_calls": 0,
+                    }
+                )
+            )
+            return completed.returncode or 2
+        public_summary = _private_holdout_summary(
+            summary, attestation_sha256=holdout.attestation_sha256
+        )
+        if completed.returncode != 0 and public_summary.get("status") == "RUNNING":
+            public_summary["status"] = "INCOMPLETE"
+            public_summary["independent_holdout_status"] = "INCOMPLETE"
+        print(json.dumps(public_summary, indent=2))
+        if completed.returncode == 0 and summary.get("status") == "PASS":
+            return 0
+        return completed.returncode or 2
     if args.command == "report":
         raw_receipt, parsed_receipt = _receipt_argument(parser, args)
         receipt_data = raw_receipt
@@ -1179,15 +1310,36 @@ def main(argv: list[str] | None = None) -> int:
     if presence_mismatches:
         reasons = tuple(reasons) + ("expected_absent_source_signal_present",)
         ok = False
+    private_scope = holdout is not None
     print(
         json.dumps(
             {
                 "status": "PASS" if ok else "FAIL",
-                "evaluation_scope": "implementation_visible_open_corpus",
+                "evaluation_scope": (
+                    "independent_holdout"
+                    if holdout is not None
+                    else "implementation_visible_open_corpus"
+                ),
                 "phase11_status": "NOT_VERIFIED",
-                "independent_holdout_status": "ABSENT_PENDING_INDEPENDENT_ACCEPTANCE",
-                "reasons": reasons,
-                **({"diagnostics": verification_diagnostics} if verification_diagnostics else {}),
+                "independent_holdout_status": (
+                    ("PASS" if ok else "FAIL")
+                    if holdout is not None
+                    else "ABSENT_PENDING_INDEPENDENT_ACCEPTANCE"
+                ),
+                **(
+                    {
+                        "suite_sha256": digest,
+                        "attestation_sha256": holdout.attestation_sha256,
+                    }
+                    if holdout is not None
+                    else {}
+                ),
+                "reasons": (reasons if not private_scope or ok else ("holdout_receipt_rejected",)),
+                **(
+                    {"diagnostics": verification_diagnostics}
+                    if verification_diagnostics and holdout is None
+                    else {}
+                ),
             },
             indent=2,
         )

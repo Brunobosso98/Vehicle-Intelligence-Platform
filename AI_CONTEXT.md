@@ -251,8 +251,11 @@ scanner/full-stack gates remain CI REQUIRED.
   permissions. PR #64 was merged as `bfa491f2818fea9914ae113077ce6704fdb6312f` after its final
   reviewed head passed exact-SHA gates. Real-world mechanical failure predictive reliability
   remains NOT_ESTABLISHED.
-- Phase 11 is NOT VERIFIED on `codex/phase-11-agent-evals-red-team`. Its open deterministic corpus
-  currently has 54 cases (`suite-v45.json`); the independent grader, CLI and API/MCP HTTP runner
-  have unit coverage. Local API and web quality gates pass on the current worktree. The separate
-  independent holdout is absent, and disposable acceptance, full attack coverage and exact-head CI
-  remain unverified; see the acceptance report and 155-requirement traceability ledger.
+- Phase 11 is NOT VERIFIED on `codex/phase-11-agent-evals-red-team`. The 54-case v55 open corpus,
+  independent receipt check, and canonical Docker/full-stack gate passed on SHA
+  `c1645e8bb0ceba131ba6342d7d7ca7cfe9d66621` with zero paid provider calls/cost. The runner now
+  accepts a separately attested private corpus outside the repository, but no independent holdout
+  or selection provenance was found. The PR check rollup carries exact-head results; overall Phase
+  11's local `make verify-cloud` passes; Docker-backed final checks are tracked by PR #65. Phase 11
+  remains blocked on the independent holdout and full requirement evidence. See the acceptance
+  report and 155-requirement traceability ledger.

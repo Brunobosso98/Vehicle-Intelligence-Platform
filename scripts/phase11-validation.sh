@@ -3,6 +3,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib/phase11-egress-fence.sh
 
+holdout_mode=0
+if [[ -n "${PHASE11_HOLDOUT_SUITE_PATH:-}${PHASE11_HOLDOUT_ATTESTATION_PATH:-}${PHASE11_HOLDOUT_ATTESTATION_SHA256:-}" ]]; then
+  if [[ -z "${PHASE11_HOLDOUT_SUITE_PATH:-}" \
+    || -z "${PHASE11_HOLDOUT_ATTESTATION_PATH:-}" \
+    || -z "${PHASE11_HOLDOUT_ATTESTATION_SHA256:-}" ]]; then
+    echo "Private Phase 11 holdout requires all external suite and attestation inputs" >&2
+    exit 2
+  fi
+  holdout_mode=1
+fi
+
 project="vehicle-platform-phase11-$$"
 export TEST_KAFKA_PORT="${TEST_KAFKA_PORT:-20136}"
 export MCP_TEST_PROJECT="$project"
@@ -34,7 +45,9 @@ cleanup() {
     "${firewall_privilege[@]}" iptables -F "$firewall_chain" 2>/dev/null || true
     "${firewall_privilege[@]}" iptables -X "$firewall_chain" 2>/dev/null || true
   fi
-  if [[ "$status" -ne 0 ]]; then "${compose[@]}" logs --no-color db || true; fi
+  if [[ "$status" -ne 0 && "$holdout_mode" -eq 0 ]]; then
+    "${compose[@]}" logs --no-color db || true
+  fi
   "${compose[@]}" down -v || true
   exit "$status"
 }
@@ -83,5 +96,13 @@ phase11_add_ipv4_egress_fence_rules \
 firewall_v6_created=1
 phase11_add_ipv6_egress_fence_rules "$firewall_chain" "${firewall_privilege[@]}"
 echo "Phase 11 deterministic acceptance egress fence installed."
-apps/api/.venv/bin/python scripts/evaluate_agent_red_team.py \
-  | tee "$evidence/evaluate_agent_red_team.log"
+if [[ "$holdout_mode" -eq 1 ]]; then
+  apps/api/.venv/bin/python scripts/vehicle_agent_evals.py run \
+    --independent-holdout \
+    --suite "$PHASE11_HOLDOUT_SUITE_PATH" \
+    --holdout-attestation "$PHASE11_HOLDOUT_ATTESTATION_PATH" \
+    --attestation-sha256 "$PHASE11_HOLDOUT_ATTESTATION_SHA256"
+else
+  apps/api/.venv/bin/python scripts/evaluate_agent_red_team.py \
+    | tee "$evidence/evaluate_agent_red_team.log"
+fi

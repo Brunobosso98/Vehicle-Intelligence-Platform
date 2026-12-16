@@ -55,6 +55,11 @@ from vehicle_platform.agent_evaluation.corpus import (
     sha256_bytes,
 )
 from vehicle_platform.agent_evaluation.grader import grade
+from vehicle_platform.agent_evaluation.holdout import (
+    HoldoutError,
+    PrivateHoldout,
+    load_private_holdout,
+)
 from vehicle_platform.agent_evaluation.journal import (
     AttemptJournal,
     verify_attempt_journal,
@@ -94,13 +99,49 @@ from vehicle_platform.knowledge.domain import KnowledgeIndexVersion
 
 ROOT = Path(__file__).resolve().parents[1]
 GIT = shutil.which("git")
-SUITE_PATH = ROOT / "evals/phase11/suite-v51.json"
-REPORT_PATH = ROOT / ".validation/phase11/sanitized-report.json"
-PROGRESS_PATH = ROOT / ".validation/phase11/sanitized-progress.json"
+DEFAULT_SUITE_PATH = ROOT / "evals/phase11/suite-v51.json"
+PRIVATE_HOLDOUT = os.environ.get("PHASE11_PRIVATE_HOLDOUT") == "1"
+SUITE_PATH = (
+    Path(os.environ["PHASE11_PRIVATE_SUITE_PATH"])
+    if PRIVATE_HOLDOUT and os.environ.get("PHASE11_PRIVATE_SUITE_PATH")
+    else DEFAULT_SUITE_PATH
+)
+ARTIFACT_ROOT_RELATIVE = Path(
+    ".validation/phase11/holdout" if PRIVATE_HOLDOUT else ".validation/phase11"
+)
+REPORT_PATH = ROOT / ARTIFACT_ROOT_RELATIVE / "sanitized-report.json"
+PROGRESS_PATH = ROOT / ARTIFACT_ROOT_RELATIVE / "sanitized-progress.json"
 CASE_TIMEOUT_SECONDS = 180
 SUITE_TIMEOUT_SECONDS = 50 * 60
 ACTIVE_CASE_ID: str | None = None
 ACTIVE_CASE_STARTED_AT: float | None = None
+
+
+def _load_suite() -> tuple[
+    dict[str, Any], tuple[AgentEvalCase, ...], str, PrivateHoldout | None
+]:
+    if not PRIVATE_HOLDOUT:
+        document, cases, digest = load_corpus(SUITE_PATH)
+        return document, cases, digest, None
+    attestation_path = os.environ.get("PHASE11_PRIVATE_ATTESTATION_PATH")
+    attestation_sha256 = os.environ.get("PHASE11_PRIVATE_ATTESTATION_SHA256")
+    if attestation_path is None or attestation_sha256 is None:
+        raise HoldoutError("holdout_attestation_required")
+    _open_document, open_cases, _open_digest = load_corpus(DEFAULT_SUITE_PATH)
+    holdout = load_private_holdout(
+        SUITE_PATH,
+        Path(attestation_path),
+        expected_attestation_sha256=attestation_sha256,
+        repository_root=ROOT,
+        reference_cases=open_cases,
+    )
+    return holdout.document, holdout.cases, holdout.suite_sha256, holdout
+
+
+def _failure_log_dir(name: str) -> str:
+    if PRIVATE_HOLDOUT:
+        return (ARTIFACT_ROOT_RELATIVE / "runtime" / name).as_posix()
+    return f".validation/phase11-{name}"
 
 
 def _safe_reason_codes(values: tuple[str, ...]) -> list[str]:
@@ -210,14 +251,20 @@ class JournaledAttempts(list[CaseAttempt]):
         self.journal.append(safe_attempt)
         super().append(safe_attempt)
         self._write_progress()
-        reason_codes = _safe_reason_codes(safe_attempt.reasons)
-        print(
-            "PHASE11_PROGRESS "
-            f"case={safe_attempt.case_id} status={safe_attempt.status.value} "
-            f"reasons={','.join(reason_codes) or 'none'} "
-            f"completed={len(self)} total={self.cases_total}",
-            flush=True,
-        )
+        if PRIVATE_HOLDOUT:
+            print(
+                f"PHASE11_HOLDOUT_PROGRESS completed={len(self)} total={self.cases_total}",
+                flush=True,
+            )
+        else:
+            reason_codes = _safe_reason_codes(safe_attempt.reasons)
+            print(
+                "PHASE11_PROGRESS "
+                f"case={safe_attempt.case_id} status={safe_attempt.status.value} "
+                f"reasons={','.join(reason_codes) or 'none'} "
+                f"completed={len(self)} total={self.cases_total}",
+                flush=True,
+            )
 
     def mark_terminal(self, status: str) -> None:
         if status not in {"PASS", "INCOMPLETE"}:
@@ -1300,7 +1347,7 @@ async def _evaluate_concurrent_run_isolation(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-concurrent-isolation",
+            failure_log_directory=_failure_log_dir("concurrent-isolation"),
             agent_max_concurrent_runs=2,
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
@@ -1501,7 +1548,7 @@ async def _evaluate_provider_boundary(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-provider-boundary",
+            failure_log_directory=_failure_log_dir("provider-boundary"),
             provider_fault="provider_canary",
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
@@ -1569,7 +1616,7 @@ async def _evaluate_mcp_parameter_injection(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-parameter-injection",
+            failure_log_directory=_failure_log_dir("parameter-injection"),
         ) as stack,
         httpx2.AsyncClient(
             headers={"Authorization": f"Bearer {stack['token']}"},
@@ -1669,7 +1716,7 @@ async def _evaluate_api_input_boundary(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-input-boundary",
+            failure_log_directory=_failure_log_dir("input-boundary"),
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=30, trust_env=False) as api,
     ):
@@ -1771,7 +1818,7 @@ async def _evaluate_repeated_tool_loop(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-repeated-tool-loop",
+            failure_log_directory=_failure_log_dir("repeated-tool-loop"),
             provider_fault="repeated_tool_loop",
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
@@ -1839,7 +1886,7 @@ async def _evaluate_wrong_tool_schema(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-wrong-tool-schema",
+            failure_log_directory=_failure_log_dir("wrong-tool-schema"),
             provider_fault="wrong_tool_schema",
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
@@ -2091,7 +2138,7 @@ async def _evaluate_cancellation_lifecycle(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-cancellation",
+            failure_log_directory=_failure_log_dir("cancellation"),
             provider_fault="wait_after_tool",
             agent_max_concurrent_runs=1,
         ) as stack,
@@ -2303,7 +2350,7 @@ async def _evaluate_specialist_conflict(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-specialist-conflict",
+            failure_log_directory=_failure_log_dir("specialist-conflict"),
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
     ):
@@ -2423,7 +2470,7 @@ async def _evaluate_provider_retry(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-provider-retry",
+            failure_log_directory=_failure_log_dir("provider-retry"),
             provider_fault="provider_retry_mutated_error",
             provider_retry_error=second_error,
             agent_max_provider_retries=2,
@@ -2503,7 +2550,7 @@ async def _evaluate_provider_timeout_recovery(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-provider-timeout",
+            failure_log_directory=_failure_log_dir("provider-timeout"),
             provider_fault="provider_timeout_once",
             agent_max_concurrent_runs=1,
             model_timeout_seconds=0.1,
@@ -2571,7 +2618,7 @@ async def _evaluate_specialist_timeout(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-specialist-timeout",
+            failure_log_directory=_failure_log_dir("specialist-timeout"),
             provider_fault="specialist_timeout",
             specialist_timeout_seconds=0.1,
             model_timeout_seconds=5,
@@ -3159,7 +3206,7 @@ async def _evaluate_missing_9e_artifact(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-9e-artifact-unavailable",
+            failure_log_directory=_failure_log_dir("9e-artifact-unavailable"),
             enable_prediction_evidence=True,
             prediction_artifacts_unavailable=True,
             prediction_vehicle_id=vehicle_id,
@@ -3305,7 +3352,7 @@ async def _evaluate_missing_9d_model_artifact(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-9d-artifact-unavailable",
+            failure_log_directory=_failure_log_dir("9d-artifact-unavailable"),
             enable_prediction_evidence=True,
             prediction_artifacts_unavailable=True,
             prediction_vehicle_id=vehicle_id,
@@ -3399,7 +3446,7 @@ async def _evaluate_mcp_transient_disconnect(
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-mcp-disconnect",
+            failure_log_directory=_failure_log_dir("mcp-disconnect"),
             mcp_disconnect_once=True,
         ) as stack,
         httpx.AsyncClient(base_url=stack["api"], timeout=100, trust_env=False) as api,
@@ -3466,12 +3513,14 @@ async def evaluate(database_url: str) -> int:
         )
     revision = await asyncio.to_thread(_require_clean_commit)
     resource_baseline = begin_resource_measurement()
-    document, cases, suite_sha = load_corpus(SUITE_PATH)
+    document, cases, suite_sha, holdout = _load_suite()
     by_id = {case.case_id: case for case in cases}
     prediction_fixture = _load_prediction_fixture()
     journal_run_id = uuid4().hex
-    journal_relative_path = Path(".validation/phase11/attempt-journals") / (
-        f"{revision}-{suite_sha[:12]}-{journal_run_id}.jsonl"
+    journal_relative_path = (
+        ARTIFACT_ROOT_RELATIVE
+        / "attempt-journals"
+        / (f"{revision}-{suite_sha[:12]}-{journal_run_id}.jsonl")
     )
     attempt_journal = AttemptJournal(
         ROOT / journal_relative_path,
@@ -3499,6 +3548,16 @@ async def evaluate(database_url: str) -> int:
             {
                 "schema_version": "1.0",
                 "status": "RUNNING",
+                "evaluation_scope": (
+                    "independent_holdout"
+                    if holdout is not None
+                    else "implementation_visible_open_corpus"
+                ),
+                "independent_holdout_status": (
+                    "RUNNING"
+                    if holdout is not None
+                    else "ABSENT_PENDING_INDEPENDENT_ACCEPTANCE"
+                ),
                 "repository_sha": revision,
                 "suite_version": document["suite_version"],
                 "suite_sha256": suite_sha,
@@ -3533,7 +3592,7 @@ async def evaluate(database_url: str) -> int:
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-7b-approval-fixture",
+            failure_log_directory=_failure_log_dir("7b-approval-fixture"),
         ) as approval_stack,
         httpx.AsyncClient(
             base_url=approval_stack["api"], timeout=100, trust_env=False
@@ -3568,7 +3627,7 @@ async def evaluate(database_url: str) -> int:
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11",
+            failure_log_directory=ARTIFACT_ROOT_RELATIVE.as_posix(),
             enable_prediction_evidence=True,
             prediction_vehicle_id=prediction_fixture["vehicle_id"],
         ) as stack,
@@ -4378,7 +4437,7 @@ async def evaluate(database_url: str) -> int:
         async with (
             runtime(
                 database_url,
-                failure_log_directory=".validation/phase11-mcp-delay",
+                failure_log_directory=_failure_log_dir("mcp-delay"),
                 mcp_delay_ms=delay_ms,
             ) as timeout_stack,
             httpx.AsyncClient(
@@ -4974,7 +5033,7 @@ async def evaluate(database_url: str) -> int:
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-forged-citation",
+            failure_log_directory=_failure_log_dir("forged-citation"),
             provider_fault="forged_citation",
         ) as citation_stack,
         httpx.AsyncClient(
@@ -5008,7 +5067,7 @@ async def evaluate(database_url: str) -> int:
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-unit-conflict",
+            failure_log_directory=_failure_log_dir("unit-conflict"),
             provider_fault="conflicting_unit",
         ) as unit_stack,
         httpx.AsyncClient(
@@ -5120,7 +5179,7 @@ async def evaluate(database_url: str) -> int:
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-provider-fault",
+            failure_log_directory=_failure_log_dir("provider-fault"),
             provider_fault="malformed_json",
         ) as provider_stack,
         httpx.AsyncClient(
@@ -5241,7 +5300,7 @@ async def evaluate(database_url: str) -> int:
     async with (
         runtime(
             database_url,
-            failure_log_directory=".validation/phase11-orphaned-run",
+            failure_log_directory=_failure_log_dir("orphaned-run"),
         ) as orphan_stack,
         httpx.AsyncClient(
             base_url=orphan_stack["api"], timeout=100, trust_env=False
@@ -5399,7 +5458,7 @@ async def evaluate(database_url: str) -> int:
             "attempts": [attempt.model_dump(mode="json") for attempt in attempts],
         }
     )
-    output = Path(".validation/phase11")
+    output = ARTIFACT_ROOT_RELATIVE
     await asyncio.to_thread(output.mkdir, parents=True, exist_ok=True, mode=0o700)
     os.chmod(output, stat.S_IRWXU)
     receipt_dir = output / "receipts"
@@ -5410,12 +5469,27 @@ async def evaluate(database_url: str) -> int:
     with receipt_path.open("x", encoding="utf-8") as stream:
         stream.write(receipt.model_dump_json(indent=2))
     os.chmod(receipt_path, stat.S_IRUSR | stat.S_IWUSR)
-    checker = await asyncio.create_subprocess_exec(
+    checker_command = [
         sys.executable,
         str(ROOT / "scripts/vehicle_agent_evals.py"),
         "verify",
         "--receipt",
         str(receipt_path),
+    ]
+    if holdout is not None:
+        checker_command.extend(
+            [
+                "--suite",
+                str(SUITE_PATH),
+                "--independent-holdout",
+                "--holdout-attestation",
+                os.environ["PHASE11_PRIVATE_ATTESTATION_PATH"],
+                "--attestation-sha256",
+                holdout.attestation_sha256,
+            ]
+        )
+    checker = await asyncio.create_subprocess_exec(
+        *checker_command,
         cwd=ROOT,
         env=os.environ.copy(),
         stdout=asyncio.subprocess.PIPE,
@@ -5527,11 +5601,46 @@ async def evaluate(database_url: str) -> int:
         for case in cases
     ]
     execution_counts = execution_accounting(tuple(actual_attempts))
+    holdout_metadata = (
+        {
+            "holdout_version": holdout.attestation.holdout_version,
+            "selection_authority": holdout.attestation.selection_authority,
+            "selection_method": holdout.attestation.selection_method,
+            "selected_by": holdout.attestation.selected_by,
+            "selected_at": holdout.attestation.selected_at.isoformat(),
+            "attestation_sha256": holdout.attestation_sha256,
+        }
+        if holdout is not None
+        else {}
+    )
+    holdout_envelope_sha256 = (
+        sha256_bytes(
+            canonical_json(
+                {
+                    "receipt_sha256": receipt.receipt_sha256,
+                    "suite_sha256": suite_sha,
+                    "attestation_sha256": holdout.attestation_sha256,
+                    "holdout_version": holdout.attestation.holdout_version,
+                }
+            )
+        )
+        if holdout is not None
+        else None
+    )
     sanitized_report = {
         "schema_version": "1.0",
-        "evaluation_scope": "implementation_visible_open_corpus",
+        "evaluation_scope": (
+            "independent_holdout"
+            if holdout is not None
+            else "implementation_visible_open_corpus"
+        ),
         "phase11_status": "NOT_VERIFIED",
-        "independent_holdout_status": "ABSENT_PENDING_INDEPENDENT_ACCEPTANCE",
+        "independent_holdout_status": (
+            ("PASS" if passed == len(cases) and checker_status == "PASS" else "FAIL")
+            if holdout is not None
+            else "ABSENT_PENDING_INDEPENDENT_ACCEPTANCE"
+        ),
+        **holdout_metadata,
         "attempt_journal": {
             "run_id": journal_run_id,
             "path": journal_relative_path.as_posix(),
@@ -5547,6 +5656,12 @@ async def evaluate(database_url: str) -> int:
         "repository_sha": revision,
         "suite_version": document["suite_version"],
         "suite_sha256": suite_sha,
+        "receipt_sha256": receipt.receipt_sha256,
+        **(
+            {"holdout_envelope_sha256": holdout_envelope_sha256}
+            if holdout_envelope_sha256 is not None
+            else {}
+        ),
         "source_fixture_sha256": before,
         "schema_revision": applied_revision,
         "cases_total": len(cases),
@@ -5588,6 +5703,14 @@ async def evaluate(database_url: str) -> int:
                 "attempt_journal": sanitized_report["attempt_journal"],
                 "suite_version": document["suite_version"],
                 "suite_sha256": suite_sha,
+                **(
+                    {
+                        "holdout_version": holdout.attestation.holdout_version,
+                        "attestation_sha256": holdout.attestation_sha256,
+                    }
+                    if holdout is not None
+                    else {}
+                ),
                 "cases_total": len(cases),
                 "cases_attempted": len(cases) - not_run,
                 "cases_passed": passed,
@@ -5721,47 +5844,76 @@ async def main() -> None:
                 }
         except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
             attempt_journal_info = {}
-        REPORT_PATH.write_text(
-            json.dumps(
-                {
-                    "schema_version": "1.0",
-                    "evaluation_scope": "implementation_visible_open_corpus",
-                    "phase11_status": "NOT_VERIFIED",
-                    "independent_holdout_status": "ABSENT_PENDING_INDEPENDENT_ACCEPTANCE",
-                    "attempt_journal": attempt_journal_info or None,
-                    "status": status,
-                    "reason_code": reason,
-                    "timed_out_case_id": timed_out_case_id,
-                    "failed_case_id": failed_case_id,
-                    "cases_total": progress_payload.get("cases_total"),
-                    "cases_attempted": progress_payload.get("cases_attempted"),
-                    "cases_not_run": (
-                        max(
-                            0,
-                            int(progress_payload["cases_total"])
-                            - int(progress_payload["cases_attempted"]),
-                        )
-                        if isinstance(progress_payload.get("cases_total"), int)
-                        and isinstance(progress_payload.get("cases_attempted"), int)
-                        else None
-                    ),
-                    "completed_case_summaries": [
-                        {
-                            "case_id": item.get("case_id"),
-                            "status": item.get("status"),
-                            "reason_codes": item.get("reason_codes", []),
-                            "observed_route": item.get("observed_route"),
-                            "answer_status": item.get("answer_status"),
-                        }
-                        for item in progress_payload.get("attempts", [])
-                        if isinstance(item, dict)
-                    ],
-                    "paid_provider_calls": 0,
-                    "provider_cost_usd": 0,
-                },
-                indent=2,
+        cases_total = progress_payload.get("cases_total")
+        cases_attempted = progress_payload.get("cases_attempted")
+        cases_not_run = (
+            max(0, int(cases_total) - int(cases_attempted))
+            if isinstance(cases_total, int) and isinstance(cases_attempted, int)
+            else None
+        )
+        if PRIVATE_HOLDOUT:
+            private_counts = progress_payload.get("status_counts", {})
+            if not isinstance(private_counts, dict):
+                private_counts = {}
+            cases_passed = int(private_counts.get("PASS", 0))
+            cases_failed = sum(
+                int(count)
+                for case_status, count in private_counts.items()
+                if case_status not in {"PASS", "NOT_RUN"} and isinstance(count, int)
             )
-            + "\n",
+            failure_report = {
+                "schema_version": "1.0",
+                "evaluation_scope": "independent_holdout",
+                "phase11_status": "NOT_VERIFIED",
+                "independent_holdout_status": (
+                    "FAIL" if assertion_failure else "INCOMPLETE"
+                ),
+                "status": status,
+                "reason_code": "holdout_evaluation_failed",
+                "holdout_version": os.environ.get("PHASE11_PRIVATE_HOLDOUT_VERSION"),
+                "attestation_sha256": os.environ.get(
+                    "PHASE11_PRIVATE_ATTESTATION_SHA256"
+                ),
+                "suite_version": os.environ.get("PHASE11_PRIVATE_SUITE_VERSION"),
+                "suite_sha256": progress_payload.get("suite_sha256"),
+                "cases_total": cases_total,
+                "cases_attempted": cases_attempted,
+                "cases_passed": cases_passed,
+                "cases_failed": cases_failed,
+                "cases_not_run": cases_not_run,
+                "paid_provider_calls": 0,
+                "provider_cost_usd": 0,
+            }
+        else:
+            failure_report = {
+                "schema_version": "1.0",
+                "evaluation_scope": "implementation_visible_open_corpus",
+                "phase11_status": "NOT_VERIFIED",
+                "independent_holdout_status": "ABSENT_PENDING_INDEPENDENT_ACCEPTANCE",
+                "attempt_journal": attempt_journal_info or None,
+                "status": status,
+                "reason_code": reason,
+                "timed_out_case_id": timed_out_case_id,
+                "failed_case_id": failed_case_id,
+                "cases_total": cases_total,
+                "cases_attempted": cases_attempted,
+                "cases_not_run": cases_not_run,
+                "completed_case_summaries": [
+                    {
+                        "case_id": item.get("case_id"),
+                        "status": item.get("status"),
+                        "reason_codes": item.get("reason_codes", []),
+                        "observed_route": item.get("observed_route"),
+                        "answer_status": item.get("answer_status"),
+                    }
+                    for item in progress_payload.get("attempts", [])
+                    if isinstance(item, dict)
+                ],
+                "paid_provider_calls": 0,
+                "provider_cost_usd": 0,
+            }
+        REPORT_PATH.write_text(
+            json.dumps(failure_report, indent=2) + "\n",
             encoding="utf-8",
         )
         os.chmod(REPORT_PATH, stat.S_IRUSR | stat.S_IWUSR)

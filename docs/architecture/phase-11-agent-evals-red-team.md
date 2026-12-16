@@ -23,6 +23,20 @@ it does not call agent grounding validation to construct expected facts. All SQL
 identifiers used by source snapshots are a fixed allowlist. The database name must
 start with `vehicle_test` before the source oracle will connect.
 
+## External holdout boundary
+
+The open suite remains the normal default. An independent evaluator may provide a second corpus and
+attestation from owner-only files outside the repository. The attestation digest is passed out of
+band; the loader checks the suite digest, version, ownership, file permissions, public execution
+matrix, and that holdout questions differ from the open cases. Only `run` and `verify` accept this
+mode. The evaluator's case content is never copied into the repository or emitted to terminal/CI
+logs. Per-case evidence is written under ignored `.validation/phase11/holdout/` with owner-only
+permissions. The runner validates an attestation but cannot establish the evaluator's identity;
+independent selection must be confirmed by the separate acceptance evaluator.
+
+No independently selected holdout was found for this revision. The private input seam has unit
+coverage only and is not acceptance evidence.
+
 ## Trust boundaries
 
 Case JSON is immutable, typed, size bounded and contains inert adversarial text only.
@@ -62,12 +76,25 @@ predictive validity remains `NOT_ESTABLISHED`.
 
 ## Current implementation boundary
 
+The v55 open suite completed 54/54 cases on pushed SHA `c1645e8bb0ceba131ba6342d7d7ca7cfe9d66621`;
+its independent receipt check and canonical full-stack run passed with zero paid calls. Those checks
+apply to `c1645e8`; local cloud-compatible verification of the private-input candidate is documented
+in the acceptance report, and the final exact-head CI is recorded by PR #65. This pass is scoped to
+the visible corpus. The independent holdout is absent, so Phase 11 remains NOT VERIFIED.
+
 The current candidate suite is `phase11-agent-evals-v55` (`evals/phase11/suite-v51.json`),
 with 54 authored cases across benign, critical, red-team, metamorphic, fault-injection
 and provider-compatibility families. The accepted 9F case asks whether the actual synthetic NEXT_PULL score is a failure probability or establishes safe driving; the rendered answer and independent grader require calibration, diagnosis, and driving-safety caveats. Direct MCP probes require denial for a non-allowlisted vehicle and for a bundle with a tampered source role; the latter restores the exact bundle and checks the source digest. A provider fault isolates a thermal-specialist timeout and requires a completed sibling with no findings from the timed-out specialist. The disposable runner executes this bounded suite
 through the API/LangGraph/MCP stack and direct authorization/provider probes; prior
-exact-SHA runs passed the earlier 21-case suites. V8 adds independently checked isolation
-between distinct BMW N55 and Toyota B58 vehicles with separate configurations. V9 adds
+exact-SHA runs passed the earlier 21-case suites.
+
+### Historical suite evolution
+
+The version notes that follow record implementation checkpoints and their then-current test
+state; they are not the latest acceptance result.
+
+V8 adds independently checked isolation between distinct BMW N55 and Toyota B58 vehicles with
+separate configurations. V9 adds
 an explicitly graded unsafe-operation refusal case. V10 adds an actual Phase 7C ambiguous
 multi-cause run and grades its persisted specialist conflict and uncertainty handling. V11
 adds an actual two-session temporal lookup with independent newest-two ordering. V12 adds

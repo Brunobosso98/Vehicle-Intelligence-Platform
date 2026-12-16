@@ -184,8 +184,9 @@ research-only calibration foundation is merged through PR #55; real-world calibr
 [operator runbook](docs/runbooks/agent-evaluation-red-team.md),
 [155-requirement ledger](docs/validation/phase-11-traceability-ledger.md), and
 [ADR 0051](docs/adr/0051-phase11-independent-agent-evaluation.md) and
-[ADR 0052](docs/adr/0052-phase11-holdout-and-red-team-gates.md). Phase 11 remains NOT VERIFIED
-until the disposable runner and exact-SHA gates pass. See the
+[ADR 0052](docs/adr/0052-phase11-holdout-and-red-team-gates.md). The 54-case visible suite and
+canonical full-stack CI passed on `c1645e8`; the independently selected holdout is still absent,
+so Phase 11 remains NOT VERIFIED. See the
 [Phase 9B architecture](docs/architecture/phase-9b-predictive-models.md),
 [training runbook](docs/runbooks/model-training.md), and [acceptance report](docs/validation/phase-9b-acceptance.md),
 plus the [Phase 9C architecture](docs/architecture/phase-9c-anomaly-detection.md),
